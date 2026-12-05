@@ -49,6 +49,8 @@ namespace AyazAta
         public bool IsInvulnerable => Time.time < invulnerableUntil;
         public float VerticalSpeed => rb.linearVelocity.y;
         public float Snow { get; private set; }
+        public bool IsGrounded => Grounded;
+        public float HorizontalSpeed => rb.linearVelocity.x;
 
         Rigidbody2D rb;
         BoxCollider2D body;

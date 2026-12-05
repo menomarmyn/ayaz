@@ -33,5 +33,8 @@ X / J — покатить снежок, Enter — начать или сыгр�
 ## Ассеты и лицензии
 
 - Шрифт LiberationSans SDF — входит в пакет TextMesh Pro (SIL Open Font License 1.1).
+- Герой — «Santa Claus Free Sprites», автор pzUH (gameart2d.com), CC0. Костюм перекрашен в синий. https://opengameart.org/content/santa-claus-free-sprites
+- Земля, лёд, снеговики, ёлки, кристаллы, таблички — «Winter Platformer Game Tileset», автор pzUH (gameart2d.com), CC0. https://opengameart.org/content/winter-platformer-game-tileset
+- Небо, горы, юрта, снегопад и салют нарисованы кодом в сборщике сцены.
 
 _Дополнять по мере добавления: название, автор, ссылка, лицензия для каждого ассета._

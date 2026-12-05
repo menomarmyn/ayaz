@@ -1,0 +1,7 @@
+Hero/  — "Santa Claus Free Sprites" by pzUH (gameart2d.com), CC0 1.0.
+         https://opengameart.org/content/santa-claus-free-sprites
+         Frames cropped to a common size; the red suit recolored blue.
+
+Winter/ — "Winter Platformer Game Tileset" by pzUH (gameart2d.com), CC0 1.0.
+         https://opengameart.org/content/winter-platformer-game-tileset
+         Tiles 1-6 renamed to Tile_TopLeft..Tile_Right.
