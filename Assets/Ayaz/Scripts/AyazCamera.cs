@@ -44,6 +44,19 @@ namespace AyazAta
             followPos = transform.position;
         }
 
+        // Сразу встать над героем без плавного полёта (новый уровень, перезапуск).
+        public void Snap()
+        {
+            if (target == null)
+                return;
+            followPos = new Vector3(
+                target.position.x + offset.x,
+                Mathf.Max(target.position.y + offset.y, minY),
+                transform.position.z);
+            transform.position = followPos;
+            shakeUntil = 0f;
+        }
+
         // Тряхнуть камеру: amount — сила в юнитах, duration — сколько секунд.
         public void Shake(float amount, float duration)
         {

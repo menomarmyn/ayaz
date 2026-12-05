@@ -1,0 +1,10 @@
+All sounds are CC0 1.0 (public domain).
+
+Music_JingleBells.mp3 - "Jingle Bells" by christmassongs. https://opengameart.org/content/jingle-bells
+Music_Chiptune.mp3    - "Christmas Special (Chiptune)" by Pro Sensory. https://opengameart.org/content/christmas-special-chiptune
+Wind.ogg       - wind from "Icy Heights" by ecrivain. https://opengameart.org/content/icy-heights
+Win.wav        - "Level Complete" by Umplix. https://opengameart.org/content/level-complete
+Lose.ogg       - "Game Over short jingle" by Kosmo the Cat. https://opengameart.org/content/game-over-short-jingle
+Jump, Snowball, Gift, GiftDrop, Checkpoint, NoSnow, Tick - "Interface Sounds" by Kenney. https://opengameart.org/content/interface-sounds
+Build.ogg      - "50 RPG sound effects" by Kenney. https://opengameart.org/content/50-rpg-sound-effects
+Hit, Stomp     - "85 short music jingles" by Kenney. https://opengameart.org/content/85-short-music-jingles

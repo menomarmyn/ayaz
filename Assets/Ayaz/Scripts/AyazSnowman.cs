@@ -54,6 +54,7 @@ namespace AyazAta
             // Снежок сбивает любого снеговика, даже ледяного, и катится дальше.
             if (other.GetComponent<AyazSnowball>() != null)
             {
+                AyazAudio.Play(AyazAudio.Instance?.stomp);
                 gameObject.SetActive(false);
                 return;
             }
@@ -67,6 +68,7 @@ namespace AyazAta
             if (fromAbove && !spiky)
             {
                 player.Bounce(stompBounce);
+                AyazAudio.Play(AyazAudio.Instance?.stomp);
                 gameObject.SetActive(false);
                 return;
             }

@@ -117,6 +117,7 @@ namespace AyazAta
             if (wantsJump && canJump)
             {
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpSpeed);
+                AyazAudio.Play(AyazAudio.Instance?.jump, 0.6f);
                 lastJumpPressTime = -10f;
                 lastGroundedTime = -10f;   // Чтобы не прыгнуть второй раз в воздухе.
             }
@@ -204,6 +205,7 @@ namespace AyazAta
             sr.sortingOrder = 4;
             go.AddComponent<BoxCollider2D>();
             go.AddComponent<AyazSnowBlock>();
+            AyazAudio.Play(AyazAudio.Instance?.build);
         }
 
         // Покатить снежок в сторону взгляда.
@@ -229,6 +231,7 @@ namespace AyazAta
             ballRb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             var ball = go.AddComponent<AyazSnowball>();
             ball.dir = facing;
+            AyazAudio.Play(AyazAudio.Instance?.snowball);
         }
 
         bool SpendSnow(float cost)
@@ -237,6 +240,7 @@ namespace AyazAta
             {
                 if (AyazGame.Instance != null)
                     AyazGame.Instance.ShowWarn("NO SNOW! RUN ON SNOW TO GET MORE");
+                AyazAudio.Play(AyazAudio.Instance?.noSnow, 0.6f);
                 return false;
             }
             Snow -= cost;

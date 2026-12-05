@@ -9,6 +9,9 @@ namespace AyazAta
     {
         [Range(0f, 1f)] public float factorX = 0.5f;
         [Range(0f, 1f)] public float factorY = 0.8f;
+        [Tooltip("Где стоит камера, когда слой на своём месте (старт уровня). Задаёт сборщик сцены.")]
+        public Vector2 anchor;
+        public bool useAnchor;
 
         Transform cam;
         Vector3 startPos;
@@ -20,7 +23,7 @@ namespace AyazAta
                 return;
             cam = Camera.main.transform;
             startPos = transform.position;
-            camStart = cam.position;
+            camStart = useAnchor ? (Vector3)anchor : cam.position;
         }
 
         void LateUpdate()
