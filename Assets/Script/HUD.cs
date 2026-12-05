@@ -62,7 +62,7 @@ public class HUD : MonoBehaviour
     {
         if (timerText == null)
             return;
-        timerText.text = text.Length > 0 ? "TIME " + text : "";
+        timerText.text = text;   // Часы до полуночи приходят готовой строкой из LevelLoader.
         timerText.color = hurry ? new Color(1f, 0.45f, 0.45f) : Color.white;
     }
 

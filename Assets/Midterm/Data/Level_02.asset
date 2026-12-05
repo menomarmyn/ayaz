@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4f7eddd7cd9c6e47902021b59c2a0d2, type: 3}
   m_Name: Level_02
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  title: LEVEL 2 - DEEP HALLS
+  title: LEVEL 2 - KARAGANDA
   requiredCrystals: 10
   timeLimit: 240
   music: {fileID: 8300000, guid: 930ec9a7a20a3ae41944bd5f1ae4bb2f, type: 3}

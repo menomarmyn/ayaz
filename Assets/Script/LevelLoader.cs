@@ -189,13 +189,21 @@ public class LevelLoader : MonoBehaviour
             return;
         }
         timeLeft -= Time.deltaTime;
-        hud.SetTimer(Mathf.CeilToInt(Mathf.Max(timeLeft, 0f)).ToString(), timeLeft <= 15f);
+        hud.SetTimer(MidnightClock(timeLeft), timeLeft <= 15f);
         if (timeLeft <= 0f)
         {
             timeUp = true;
-            hud.ShowMessage("TIME'S UP!", 2f);
+            hud.ShowMessage("MIDNIGHT!", 2f);
             playerHealth.GameOver();
         }
+    }
+
+    // Сколько осталось секунд -> время на часах до полуночи: 180 c -> "23:57:00", 0 -> "00:00:00".
+    static string MidnightClock(float secondsLeft)
+    {
+        int left = Mathf.CeilToInt(Mathf.Max(secondsLeft, 0f));
+        int clock = (24 * 3600 - left) % (24 * 3600);
+        return string.Format("{0:00}:{1:00}:{2:00}", clock / 3600, clock / 60 % 60, clock % 60);
     }
 
     Tilemap MakeTilemap(Transform grid, string name, bool oneWay, int layer)

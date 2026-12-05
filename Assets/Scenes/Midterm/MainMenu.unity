@@ -2627,7 +2627,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DUNGEON KNIGHT
+  m_text: AYAZ ATA
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b56e389e8757877448affa8d52461b2d, type: 2}
   m_sharedMaterial: {fileID: -2613101005397819941, guid: b56e389e8757877448affa8d52461b2d, type: 2}
@@ -9597,7 +9597,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DUNGEON KNIGHT
+  m_text: AYAZ ATA
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b56e389e8757877448affa8d52461b2d, type: 2}
   m_sharedMaterial: {fileID: -2613101005397819941, guid: b56e389e8757877448affa8d52461b2d, type: 2}

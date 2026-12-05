@@ -1087,7 +1087,7 @@ public static class MidtermBuilder
         var safe = UI("SafeArea", cv.transform, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         Stretch(safe);
         safe.gameObject.AddComponent<SafeArea>(); // кнопки и текст — внутри безопасной зоны, фон — на весь экран
-        Txt("Title", safe, "DUNGEON KNIGHT", 96, new Color32(254, 174, 52, 255), new Vector2(0.5f, 1), new Vector2(0, -200), new Vector2(1400, 140)); // 14 букв × 96 = 1344 px — влезает в 4:3 (1440)
+        Txt("Title", safe, "AYAZ ATA", 96, new Color32(254, 174, 52, 255), new Vector2(0.5f, 1), new Vector2(0, -200), new Vector2(1400, 140)); // 14 букв × 96 = 1344 px — влезает в 4:3 (1440)
         Txt("Subtitle", safe, "RISE OF THE SLIME KING", 40, new Color32(199, 253, 255, 255), new Vector2(0.5f, 1), new Vector2(0, -320), new Vector2(1600, 60));
 
         mb.bestText = Txt("Best", safe, "BEST 0", 36, new Color32(254, 231, 97, 255), new Vector2(0.5f, 1), new Vector2(0, -395), new Vector2(1000, 60));
