@@ -43,6 +43,10 @@ namespace AyazAta
         public AyazSnowman[] snowmen;
         public AyazCheckpoint[] checkpoints;
 
+        [Header("Эффекты")]
+        public AyazCamera cameraFollow;
+        public AyazFireworks fireworks;
+
         [Header("Экраны")]
         public GameObject startPanel;
         public GameObject hudPanel;
@@ -131,6 +135,7 @@ namespace AyazAta
                 cp.SetLit(false);
             AyazSnowBlock.ClearAll();
             AyazSnowball.ClearAll();
+            if (fireworks != null) fireworks.Stop();
             player.RefillSnow();
             UpdateSnow();
             goal.SetOpen(false);
@@ -169,6 +174,7 @@ namespace AyazAta
                 return;
 
             player.Knockback(side);
+            if (cameraFollow != null) cameraFollow.Shake(0.25f, 0.3f);
             if (carried.Count > 0)
             {
                 // Последний собранный подарок вылетает из мешка — его можно успеть подобрать.
@@ -190,6 +196,7 @@ namespace AyazAta
             if (State != GameState.Playing)
                 return;
             player.ResetTo(respawnPos);
+            if (cameraFollow != null) cameraFollow.Shake(0.35f, 0.4f);
             Penalty(pitPenalty, "FELL!  -");
         }
 
@@ -221,7 +228,10 @@ namespace AyazAta
             int seconds = Mathf.CeilToInt(Mathf.Max(timeLeft, 0f));
             int score = carried.Count * pointsPerGift + seconds * pointsPerSecond;
 
-            string text = "YOU MADE IT!\nNEW YEAR IS SAVED\n\n"
+            if (fireworks != null)
+                fireworks.Play(goal.transform.position + new Vector3(-3f, 5f, 0f));
+
+            string text = "HAPPY NEW YEAR!\nAYAZ ATA MADE IT IN TIME\n\n"
                         + "STARS " + stars + "/3\n"
                         + "SCORE " + score + "  (" + seconds + " SEC LEFT)";
             Finish(GameState.Won, text, new Color(0.55f, 1f, 0.6f));

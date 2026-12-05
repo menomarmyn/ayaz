@@ -22,9 +22,34 @@ namespace AyazAta
                 Mathf.Max(target.position.y + offset.y, minY),
                 transform.position.z);
 
-            // Сглаживание, не зависящее от частоты кадров.
+            // Сглаживание, не зависящее от частоты кадров. Считаем от позиции без тряски.
             float t = 1f - Mathf.Exp(-smooth * Time.deltaTime);
-            transform.position = Vector3.Lerp(transform.position, wanted, t);
+            followPos = Vector3.Lerp(followPos, wanted, t);
+
+            // Тряска: случайный сдвиг, который затухает к концу.
+            Vector3 shake = Vector3.zero;
+            if (Time.time < shakeUntil)
+            {
+                float k = (shakeUntil - Time.time) / shakeDuration;
+                shake = (Vector3)(Random.insideUnitCircle * shakeAmount * k);
+            }
+            transform.position = followPos + shake;
+        }
+
+        Vector3 followPos;
+        float shakeUntil, shakeDuration = 1f, shakeAmount;
+
+        void Start()
+        {
+            followPos = transform.position;
+        }
+
+        // Тряхнуть камеру: amount — сила в юнитах, duration — сколько секунд.
+        public void Shake(float amount, float duration)
+        {
+            shakeAmount = amount;
+            shakeDuration = duration;
+            shakeUntil = Time.time + duration;
         }
     }
 }

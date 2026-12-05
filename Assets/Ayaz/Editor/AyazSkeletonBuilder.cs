@@ -26,6 +26,7 @@ namespace AyazAta.EditorTools
         static Sprite square;
         static Sprite circle;
         static Material spriteMaterial;
+        static Material particleMaterial;
 
         [MenuItem("Ayaz Ata/Build Skeleton Scene")]
         public static void Build()
@@ -138,10 +139,16 @@ namespace AyazAta.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.06f, 0.08f, 0.2f);
+            cam.backgroundColor = new Color(0.03f, 0.05f, 0.14f);   // ночное небо
             camGo.AddComponent<AudioListener>();
             var follow = camGo.AddComponent<AyazCamera>();
             follow.target = playerGo.transform;
+
+            // --- Атмосфера: небо, горы, юрты, снегопад, салют ---
+            particleMaterial = CreateParticleMaterial();
+            BuildBackground();
+            BuildSnowfall(camGo.transform);
+            var fireworks = BuildFireworks();
 
             // --- Игра и интерфейс ---
             var game = new GameObject("Game").AddComponent<AyazGame>();
@@ -150,6 +157,8 @@ namespace AyazAta.EditorTools
             game.goal = goalScript;
             game.snowmen = snowmen;
             game.checkpoints = checkpoints;
+            game.cameraFollow = follow;
+            game.fireworks = fireworks;
             BuildUI(game);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -214,7 +223,8 @@ namespace AyazAta.EditorTools
             warnText.gameObject.SetActive(false);
 
             // Экран результата.
-            var result = Panel(canvasGo.transform, "ResultPanel", new Color(0f, 0f, 0.05f, 0.8f));
+            // Полупрозрачный, чтобы за ним был виден салют.
+            var result = Panel(canvasGo.transform, "ResultPanel", new Color(0f, 0f, 0.05f, 0.45f));
             var resultText = Text(result, "ResultText", "RESULT", 64, new Vector2(0f, 130f), Color.white);
             resultText.rectTransform.sizeDelta = new Vector2(1600f, 480f);
             var again = ButtonUI(result, "AgainButton", "PLAY AGAIN", new Vector2(0f, -230f));
@@ -435,6 +445,223 @@ namespace AyazAta.EditorTools
             sr.color = color;
             sr.sortingOrder = order;
             return go.transform;
+        }
+
+        // ---------- Атмосфера ----------
+
+        // Ночное небо со звёздами и луной, две гряды гор (Алатау) и юрты на горизонте.
+        // Каждый слой — со своим параллаксом: чем дальше, тем медленнее движется.
+        static void BuildBackground()
+        {
+            var bg = new GameObject("Background").transform;
+            var rnd = new System.Random(2026);   // одинаковое небо при каждой сборке
+            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+
+            // Звёзды: почти не двигаются относительно камеры.
+            var stars = Layer(bg, "Stars", 0.95f, 0.95f);
+            for (int i = 0; i < 160; i++)
+            {
+                float s = R(0.04f, 0.12f);
+                var c = new Color(1f, 1f, R(0.8f, 1f), R(0.4f, 1f));
+                SpriteObj(stars, "Star", circle, new Vector2(R(-20f, 26f), R(0.5f, 8.5f)), new Vector2(s, s), c, -50);
+            }
+
+            // Луна с ореолом.
+            var moon = Layer(bg, "Moon", 0.95f, 0.95f);
+            SpriteObj(moon, "Glow", circle, new Vector2(9f, 6.5f), new Vector2(3.2f, 3.2f), new Color(1f, 0.95f, 0.75f, 0.12f), -46);
+            SpriteObj(moon, "Moon", circle, new Vector2(9f, 6.5f), new Vector2(1.6f, 1.6f), new Color(1f, 0.96f, 0.82f), -45);
+
+            // Две гряды гор со снежными шапками.
+            var farSprite = CreateMountainSprite(ArtDir + "/Mountains_Far.png", 11,
+                new Color(0.13f, 0.17f, 0.33f), new Color(0.55f, 0.62f, 0.8f), 1f);
+            var nearSprite = CreateMountainSprite(ArtDir + "/Mountains_Near.png", 47,
+                new Color(0.08f, 0.1f, 0.22f), new Color(0.75f, 0.82f, 0.95f), 0.75f);
+
+            var far = Layer(bg, "Mountains_Far", 0.85f, 0.9f);
+            for (float x = -24f; x <= 40f; x += 16f)
+                SpriteObj(far, "Mountains", farSprite, new Vector2(x, 1.6f), Vector2.one, Color.white, -40);
+
+            var near = Layer(bg, "Mountains_Near", 0.6f, 0.8f);
+            for (float x = -24f; x <= 56f; x += 16f)
+                SpriteObj(near, "Mountains", nearSprite, new Vector2(x, 1f), Vector2.one, Color.white, -35);
+
+            // Юрты на горизонте: тёмный силуэт, тёплый свет в двери.
+            var yurts = Layer(bg, "Yurts", 0.3f, 0.5f);
+            Color dark = new Color(0.06f, 0.07f, 0.16f);
+            Color warm = new Color(1f, 0.72f, 0.3f);
+            for (float x = -10f; x <= 64f; x += R(7f, 11f))
+            {
+                float k = R(0.7f, 1f);   // юрты чуть разного размера
+                SpriteObj(yurts, "YurtWall", square, new Vector2(x, 0.45f * k), new Vector2(2.2f * k, 0.9f * k), dark, -30);
+                SpriteObj(yurts, "YurtDome", circle, new Vector2(x, 0.9f * k), new Vector2(2.2f * k, 1.4f * k), dark, -30);
+                SpriteObj(yurts, "YurtDoor", square, new Vector2(x, 0.3f * k), new Vector2(0.35f * k, 0.6f * k), warm, -29);
+            }
+        }
+
+        static Transform Layer(Transform parent, string name, float factorX, float factorY)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            var p = go.AddComponent<AyazParallax>();
+            p.factorX = factorX;
+            p.factorY = factorY;
+            return go.transform;
+        }
+
+        static void SpriteObj(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 scale, Color color, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            if (spriteMaterial != null) sr.sharedMaterial = spriteMaterial;
+            sr.color = color;
+            sr.sortingOrder = order;
+        }
+
+        // Снегопад: облако снежинок над камерой, медленно падают и покачиваются.
+        static void BuildSnowfall(Transform cam)
+        {
+            var go = new GameObject("Snowfall");
+            go.transform.SetParent(cam, false);
+            go.transform.localPosition = new Vector3(2f, 7.5f, 10f);   // над экраном, на z = 0
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.startLifetime = 11f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
+            main.startColor = new Color(1f, 1f, 1f, 0.85f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 1500;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 70f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(34f, 0.5f, 0.1f);
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.4f, 0.2f);
+            vel.y = new ParticleSystem.MinMaxCurve(-1.8f, -1f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.35f;
+            noise.frequency = 0.3f;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = particleMaterial;
+            r.sortingOrder = 20;
+
+            ps.Play();
+        }
+
+        // Салют: система частиц без своего выпуска — искры выпускает AyazFireworks при победе.
+        static AyazFireworks BuildFireworks()
+        {
+            var go = new GameObject("Fireworks");
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = 0.25f;
+            main.maxParticles = 3000;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            color.color = fade;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = particleMaterial;
+            r.sortingOrder = 30;
+
+            return go.AddComponent<AyazFireworks>();
+        }
+
+        // Материал для частиц: тот же спрайтовый Unlit-шейдер, но с текстурой круга.
+        static Material CreateParticleMaterial()
+        {
+            const string path = ArtDir + "/Particle.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null)
+                return mat;
+
+            var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            mat = new Material(shader) { mainTexture = circle.texture };
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // Гряда гор: силуэт из суммы синусоид, у высоких вершин — снежные шапки.
+        // 256x96 пикселей при 16 px на юнит = 16x6 юнитов; края стыкуются (период = ширина).
+        static Sprite CreateMountainSprite(string path, int seed, Color body, Color cap, float heightScale)
+        {
+            if (!File.Exists(path))
+            {
+                const int w = 256, h = 96;
+                var tex = new Texture2D(w, h);
+                var pixels = new Color[w * h];
+                float twoPi = Mathf.PI * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (float)x / w;
+                    float n = 0.5f
+                            + 0.25f * Mathf.Sin(twoPi * (u * 2f + seed * 0.13f))
+                            + 0.15f * Mathf.Sin(twoPi * (u * 5f + seed * 0.37f))
+                            + 0.07f * Mathf.Sin(twoPi * (u * 11f + seed * 0.71f));
+                    int top = Mathf.Clamp(Mathf.RoundToInt(h * (0.25f + 0.65f * n * heightScale)), 1, h);
+                    bool snowy = top > h * 0.6f;   // шапки только на высоких вершинах
+                    for (int y = 0; y < h; y++)
+                    {
+                        Color c = Color.clear;
+                        if (y < top) c = snowy && y > top - 7 ? cap : body;
+                        pixels[y * w + x] = c;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 16f;
+                importer.filterMode = FilterMode.Point;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         // ---------- Ассеты ----------
