@@ -53,6 +53,9 @@ namespace AyazAta
         public TextMeshProUGUI resultText;
         public TextMeshProUGUI resultButtonText;
         public TextMeshProUGUI cityText;
+        public GameObject pausePanel;
+
+        public bool Paused { get; private set; }
 
         public GameState State { get; private set; }
 
@@ -95,6 +98,18 @@ namespace AyazAta
             // Enter работает вместо кнопок «Играть», «Дальше» и «Ещё раз».
             var kb = Keyboard.current;
             bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+            bool esc = kb != null && kb.escapeKey.wasPressedThisFrame;
+            if (Paused)
+            {
+                if (esc || enter) Resume();
+                return;
+            }
+            if (esc && State == GameState.Playing)
+            {
+                Pause();
+                return;
+            }
+
             if (enter && State == GameState.Menu)
                 StartGame();
             else if (enter && (State == GameState.LevelDone || State == GameState.Won || State == GameState.Lost))
@@ -125,6 +140,8 @@ namespace AyazAta
             startPanel.SetActive(true);
             hudPanel.SetActive(false);
             resultPanel.SetActive(false);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            cityText.gameObject.SetActive(false);
         }
 
         // Кнопка «Играть»: путь с первого города.
@@ -133,6 +150,43 @@ namespace AyazAta
             totalScore = 0;
             totalStars = 0;
             StartLevel(0);
+        }
+
+        // ---------- Пауза (Esc) ----------
+
+        void Pause()
+        {
+            Paused = true;
+            Time.timeScale = 0f;
+            player.ControlsEnabled = false;
+            pausePanel.SetActive(true);
+        }
+
+        // Кнопка «Продолжить» (или снова Esc / Enter).
+        public void Resume()
+        {
+            Paused = false;
+            Time.timeScale = 1f;
+            pausePanel.SetActive(false);
+            if (State == GameState.Playing)
+                player.ControlsEnabled = true;
+        }
+
+        // Кнопка «Заново город»: счёт как на старте города.
+        public void RestartCity()
+        {
+            Resume();
+            totalScore = scoreAtLevelStart;
+            totalStars = starsAtLevelStart;
+            StartLevel(current);
+        }
+
+        // Кнопка «В меню».
+        public void QuitToMenu()
+        {
+            Resume();
+            ShowLevel(0);
+            ShowMenu();
         }
 
         // Кнопка на экране результата: следующий город, повтор города или новая игра.
@@ -181,6 +235,7 @@ namespace AyazAta
                 cp.SetLit(false);
             AyazSnowBlock.ClearAll();
             AyazSnowball.ClearAll();
+            AyazEnemySnowball.ClearAll();
             if (fireworks != null) fireworks.Stop();
             AyazAudio.ResetMusic();
 

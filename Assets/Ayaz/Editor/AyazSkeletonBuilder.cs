@@ -153,7 +153,7 @@ namespace AyazAta.EditorTools
             // Стартовый экран.
             var start = Panel(canvasGo.transform, "StartPanel", new Color(0f, 0f, 0.05f, 0.85f));
             Text(start, "Title", "AYAZ ATA", 120, new Vector2(0f, 220f), new Color(0.75f, 0.9f, 1f));
-            Text(start, "Hint", "ALMATY - KARAGANDA - ASTANA\nIN EVERY CITY: COLLECT THE GIFTS AND REACH THE SHANYRAK BEFORE 00:00\n\nA/D - RUN    SPACE - JUMP\nE - BUILD SNOW BLOCK (MELTS!)    X - ROLL SNOWBALL\nRUN ON SNOW TO GET MORE SNOW.  ICE IS SLIPPERY!", 36, new Vector2(0f, 10f), Color.white);
+            Text(start, "Hint", "ALMATY - KARAGANDA - ASTANA\nIN EVERY CITY: COLLECT THE GIFTS AND REACH THE SHANYRAK BEFORE 00:00\n\nA/D - RUN    SPACE - JUMP\nE - BUILD SNOW BLOCK (MELTS!)    X - ROLL SNOWBALL    ESC - PAUSE\nRUN ON SNOW TO GET MORE SNOW.  ICE IS SLIPPERY!", 36, new Vector2(0f, 10f), Color.white);
             var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, -170f));
             UnityEventTools.AddPersistentListener(play.onClick, game.StartGame);
 
@@ -201,6 +201,19 @@ namespace AyazAta.EditorTools
             var cityText = Text(canvasGo.transform, "CityTitle", "1/3  ALMATY", 110, new Vector2(0f, 120f), new Color(1f, 0.9f, 0.55f));
             cityText.rectTransform.sizeDelta = new Vector2(1800f, 360f);
             cityText.gameObject.SetActive(false);
+
+            // Пауза (Esc): поверх игры, мир замирает.
+            var pause = Panel(canvasGo.transform, "PausePanel", new Color(0f, 0f, 0.05f, 0.7f));
+            Text(pause, "PauseTitle", "PAUSE", 110, new Vector2(0f, 250f), new Color(0.75f, 0.9f, 1f));
+            Text(pause, "PauseHint", "ESC - CONTINUE", 36, new Vector2(0f, 150f), Color.white);
+            var resume = ButtonUI(pause, "ResumeButton", "CONTINUE", new Vector2(0f, 20f));
+            UnityEventTools.AddPersistentListener(resume.onClick, game.Resume);
+            var restartCity = ButtonUI(pause, "RestartCityButton", "RESTART CITY", new Vector2(0f, -110f));
+            UnityEventTools.AddPersistentListener(restartCity.onClick, game.RestartCity);
+            var toMenu = ButtonUI(pause, "MenuButton", "MAIN MENU", new Vector2(0f, -240f));
+            UnityEventTools.AddPersistentListener(toMenu.onClick, game.QuitToMenu);
+            pause.gameObject.SetActive(false);
+            game.pausePanel = pause.gameObject;
 
             game.startPanel = start.gameObject;
             game.hudPanel = hud;
@@ -478,7 +491,7 @@ namespace AyazAta.EditorTools
 
         // Снеговик: корень стоит ногами на земле (feet), тело и голова — дочерние спрайты.
         // Ледяной (spiky) — голубоватый, с сосульками на голове, ходит медленнее.
-        static AyazSnowman Snowman(Transform parent, Vector2 feet, float patrol, bool spiky)
+        static AyazSnowman Snowman(Transform parent, Vector2 feet, float patrol, bool spiky, bool thrower = false)
         {
             var go = new GameObject("Snowman");
             go.transform.SetParent(parent, false);
@@ -517,10 +530,22 @@ namespace AyazAta.EditorTools
                 crownSr.sortingOrder = 8;
             }
 
+            if (thrower)
+            {
+                // Метатель: красное ведро на голове и снежок в руке.
+                Part(go.transform, "Bucket", new Vector2(0f, 1.85f), new Vector2(0.55f, 0.35f), new Color(0.85f, 0.2f, 0.2f), 8);
+                Part(go.transform, "BucketRim", new Vector2(0f, 1.68f), new Vector2(0.7f, 0.08f), new Color(0.6f, 0.12f, 0.12f), 8);
+                SpriteObjLocal(go.transform, "HeldBall", circle, new Vector2(0.55f, 1.15f), new Vector2(0.4f, 0.4f), new Color(0.85f, 0.93f, 1f), 9);
+            }
+
             var s = go.AddComponent<AyazSnowman>();
             s.patrolDistance = patrol;
             s.spiky = spiky;
             if (spiky) s.speed = 1.2f;
+            s.thrower = thrower;
+            s.body = bodySr;
+            s.ballSprite = circle;
+            s.ballMaterial = spriteMaterial;
             return s;
         }
 
@@ -704,7 +729,8 @@ namespace AyazAta.EditorTools
             Hint(t, new Vector2(34f, 7.5f), "TOO HIGH? JUMP, THEN E - A SNOW STEP UNDER YOU", 35.5f);
             Hint(t, new Vector2(51f, 4.5f), "ICY SNOWMAN? X - ROLL A SNOWBALL", 49.5f);
             Hint(t, new Vector2(61f, 4f), "TOO WIDE? E - BUILD A SNOW BRIDGE. BLOCKS MELT!", 56.5f);
-            WorldText(t, new Vector2(79f, 5.5f), "ALL RED GIFTS = THE SHANYRAK OPENS");
+            Hint(t, new Vector2(69f, 7f), "HE THROWS SNOWBALLS! HIDE BEHIND A SNOW BLOCK (E) OR STOMP HIM", 67.5f);
+            WorldText(t, new Vector2(80f, 5.5f), "ALL RED GIFTS = THE SHANYRAK OPENS");
 
             level.goal = Yurt(t, new Vector2(83f, 0f));
             level.gifts = new[]
@@ -722,7 +748,7 @@ namespace AyazAta.EditorTools
                 Snowman(t, new Vector2(9f, 0f), 3f, false),
                 Snowman(t, new Vector2(29f, 0f), 2.5f, false),
                 Snowman(t, new Vector2(53f, 0f), 2.5f, true),
-                Snowman(t, new Vector2(77f, 0f), 2f, false),
+                Snowman(t, new Vector2(78f, 0f), 0f, false, true),
             };
             KillZone(t);
 
@@ -777,10 +803,10 @@ namespace AyazAta.EditorTools
             {
                 Snowman(t, new Vector2(5f, 0f), 3f, false),
                 Snowman(t, new Vector2(23f, 0f), 2f, true),
-                Snowman(t, new Vector2(56f, 2f), 2f, false),
+                Snowman(t, new Vector2(56f, 2f), 0f, false, true),
                 Snowman(t, new Vector2(70f, 0f), 2.5f, true),
                 Snowman(t, new Vector2(76f, 0f), 2f, true),
-                Snowman(t, new Vector2(107f, 0f), 2f, false),
+                Snowman(t, new Vector2(107f, 0f), 0f, false, true),
             };
             KillZone(t);
 
@@ -833,7 +859,7 @@ namespace AyazAta.EditorTools
                 Snowman(t, new Vector2(6f, 0f), 3f, false),
                 Snowman(t, new Vector2(27f, 0f), 2f, true),
                 Snowman(t, new Vector2(60f, 3f), 2f, true),
-                Snowman(t, new Vector2(80f, 0f), 3f, false),
+                Snowman(t, new Vector2(80f, 0f), 0f, false, true),
                 Snowman(t, new Vector2(90f, 0f), 2.5f, true),
                 Snowman(t, new Vector2(107f, 0f), 2f, true),
             };
