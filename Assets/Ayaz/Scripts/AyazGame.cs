@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,6 +8,7 @@ namespace AyazAta
     public enum GameState { Menu, Playing, Won, Lost }
 
     // Игровой цикл: стартовый экран -> игра с часами до полуночи -> победа или поражение -> заново.
+    // Главное правило: время = здоровье. Всё плохое отнимает секунды до 00:00.
     public class AyazGame : MonoBehaviour
     {
         public static AyazGame Instance { get; private set; }
@@ -20,13 +22,26 @@ namespace AyazAta
         [Tooltip("За сколько секунд до 00:00 часы краснеют.")]
         public float hurryTime = 15f;
 
-        [Header("Подарки")]
-        [Tooltip("Все подарки уровня. Шанырак откроется, когда собраны все.")]
+        [Header("Урон (секунды)")]
+        [Tooltip("Удар врага, когда в мешке есть подарок (подарок выпадает).")]
+        public float hitPenalty = 5f;
+        [Tooltip("Удар врага, когда мешок пуст.")]
+        public float hitPenaltyNoGifts = 10f;
+        [Tooltip("Падение в яму.")]
+        public float pitPenalty = 10f;
+
+        [Header("Итог уровня")]
+        [Tooltip("Третья звезда: все подарки и не меньше стольких секунд в запасе.")]
+        public float threeStarTime = 30f;
+        public int pointsPerGift = 100;
+        public int pointsPerSecond = 10;
+
+        [Header("Уровень")]
+        [Tooltip("Все подарки уровня. Шанырак откроется, когда собраны все обычные (не бонусные).")]
         public AyazGift[] gifts;
         public AyazGoal goal;
-
-        [Header("Враги")]
         public AyazSnowman[] snowmen;
+        public AyazCheckpoint[] checkpoints;
 
         [Header("Экраны")]
         public GameObject startPanel;
@@ -34,17 +49,25 @@ namespace AyazAta
         public GameObject resultPanel;
         public TextMeshProUGUI clockText;
         public TextMeshProUGUI giftText;
+        public TextMeshProUGUI snowText;
         public TextMeshProUGUI warnText;
         public TextMeshProUGUI resultText;
 
         public GameState State { get; private set; }
 
         float timeLeft;
-        int giftsCollected;
         float warnUntil;
         Vector3 playerStart;
+        Vector3 respawnPos;
+        int requiredTotal;
+        int bonusTotal;
 
-        bool AllGiftsCollected => giftsCollected >= gifts.Length;
+        // Подарки в мешке, по порядку сбора: при ударе выпадает последний.
+        readonly List<AyazGift> carried = new List<AyazGift>();
+
+        int RequiredCollected => CountCarried(false);
+        int BonusCollected => CountCarried(true);
+        bool RequiredDone => RequiredCollected >= requiredTotal;
 
         void Awake()
         {
@@ -54,6 +77,11 @@ namespace AyazAta
         void Start()
         {
             playerStart = player.transform.position;
+            foreach (var gift in gifts)
+            {
+                if (gift.isBonus) bonusTotal++;
+                else requiredTotal++;
+            }
             ShowMenu();
         }
 
@@ -72,9 +100,10 @@ namespace AyazAta
 
             timeLeft -= Time.deltaTime;
             UpdateClock();
+            UpdateSnow();
             warnText.gameObject.SetActive(Time.time < warnUntil);
             if (timeLeft <= 0f)
-                Lose("MIDNIGHT!\nTOO LATE");
+                Lose("MIDNIGHT!\nNEW YEAR DID NOT COME");
         }
 
         void ShowMenu()
@@ -91,12 +120,19 @@ namespace AyazAta
         {
             State = GameState.Playing;
             timeLeft = timeLimit;
-            giftsCollected = 0;
             warnUntil = 0f;
+            respawnPos = playerStart;
+            carried.Clear();
             foreach (var gift in gifts)
                 gift.ResetGift();
             foreach (var snowman in snowmen)
                 snowman.ResetSnowman();
+            foreach (var cp in checkpoints)
+                cp.SetLit(false);
+            AyazSnowBlock.ClearAll();
+            AyazSnowball.ClearAll();
+            player.RefillSnow();
+            UpdateSnow();
             goal.SetOpen(false);
             UpdateGifts();
             warnText.gameObject.SetActive(false);
@@ -107,51 +143,88 @@ namespace AyazAta
             UpdateClock();
         }
 
-        // Кнопка «Ещё раз»: герой на старт, время заново.
+        // Кнопка «Ещё раз»: герой на старт, всё заново.
         public void Restart()
         {
             player.ResetTo(playerStart);
             StartGame();
         }
 
-        // Подарок вызывает, когда герой его коснулся. false — подарок не засчитан (игра не идёт).
-        public bool CollectGift()
+        // ---------- События уровня ----------
+
+        // Подарок вызывает, когда герой его коснулся. false — не засчитан (игра не идёт).
+        public bool CollectGift(AyazGift gift)
         {
             if (State != GameState.Playing)
                 return false;
-            giftsCollected++;
+            carried.Add(gift);
             UpdateGifts();
-            if (AllGiftsCollected)
-                goal.SetOpen(true);
             return true;
+        }
+
+        // Враг задел героя. side — куда отлетает герой (-1 влево, 1 вправо).
+        public void HitPlayer(float side)
+        {
+            if (State != GameState.Playing || player.IsInvulnerable)
+                return;
+
+            player.Knockback(side);
+            if (carried.Count > 0)
+            {
+                // Последний собранный подарок вылетает из мешка — его можно успеть подобрать.
+                var gift = carried[carried.Count - 1];
+                carried.RemoveAt(carried.Count - 1);
+                gift.Drop(player.transform.position, side);
+                UpdateGifts();
+                Penalty(hitPenalty, "GIFT DROPPED!  -");
+            }
+            else
+            {
+                Penalty(hitPenaltyNoGifts, "-");
+            }
+        }
+
+        // Герой упал в яму: обратно к последней ёлке, минус секунды.
+        public void FallIntoPit()
+        {
+            if (State != GameState.Playing)
+                return;
+            player.ResetTo(respawnPos);
+            Penalty(pitPenalty, "FELL!  -");
+        }
+
+        public void ReachCheckpoint(AyazCheckpoint cp)
+        {
+            if (State != GameState.Playing)
+                return;
+            cp.SetLit(true);
+            respawnPos = cp.RespawnPoint;
+            ShowWarn("CHECKPOINT!", Color.white);
         }
 
         public void Win()
         {
             if (State != GameState.Playing)
                 return;
-            // Шанырак закрыт, пока не собраны все подарки: подсказка на 2 секунды.
-            if (!AllGiftsCollected)
+            // Шанырак закрыт, пока не собраны все обычные подарки.
+            if (!RequiredDone)
             {
-                ShowWarn("COLLECT ALL GIFTS FIRST!");
+                ShowWarn("COLLECT ALL GIFTS FIRST!", new Color(1f, 0.45f, 0.45f));
                 return;
             }
-            Finish(GameState.Won, "YOU MADE IT!\nNEW YEAR IS SAVED", new Color(0.55f, 1f, 0.6f));
-        }
 
-        // Враг задел героя: минус секунды до полуночи.
-        public void Penalty(float seconds)
-        {
-            if (State != GameState.Playing)
-                return;
-            timeLeft -= seconds;
-            ShowWarn("-" + Mathf.RoundToInt(seconds) + " SEC");
-        }
+            bool allGifts = RequiredDone && BonusCollected >= bonusTotal;
+            int stars = 1;
+            if (allGifts) stars = 2;
+            if (allGifts && timeLeft >= threeStarTime) stars = 3;
 
-        void ShowWarn(string text)
-        {
-            warnText.text = text;
-            warnUntil = Time.time + 2f;
+            int seconds = Mathf.CeilToInt(Mathf.Max(timeLeft, 0f));
+            int score = carried.Count * pointsPerGift + seconds * pointsPerSecond;
+
+            string text = "YOU MADE IT!\nNEW YEAR IS SAVED\n\n"
+                        + "STARS " + stars + "/3\n"
+                        + "SCORE " + score + "  (" + seconds + " SEC LEFT)";
+            Finish(GameState.Won, text, new Color(0.55f, 1f, 0.6f));
         }
 
         public void Lose(string reason)
@@ -159,6 +232,35 @@ namespace AyazAta
             if (State != GameState.Playing)
                 return;
             Finish(GameState.Lost, reason, new Color(1f, 0.45f, 0.45f));
+        }
+
+        // ---------- Вспомогательное ----------
+
+        void Penalty(float seconds, string prefix)
+        {
+            timeLeft -= seconds;
+            ShowWarn(prefix + Mathf.RoundToInt(seconds) + " SEC", new Color(1f, 0.45f, 0.45f));
+        }
+
+        // Красная подсказка на 2 секунды (например, «нет снега»).
+        public void ShowWarn(string text)
+        {
+            ShowWarn(text, new Color(1f, 0.45f, 0.45f));
+        }
+
+        void UpdateSnow()
+        {
+            int have = Mathf.FloorToInt(player.Snow);
+            int max = Mathf.RoundToInt(player.maxSnow);
+            snowText.text = "SNOW " + new string('#', have) + new string('.', Mathf.Max(0, max - have));
+            snowText.color = have > 0 ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f);
+        }
+
+        void ShowWarn(string text, Color color)
+        {
+            warnText.text = text;
+            warnText.color = color;
+            warnUntil = Time.time + 2f;
         }
 
         void Finish(GameState state, string text, Color color)
@@ -171,10 +273,22 @@ namespace AyazAta
             resultPanel.SetActive(true);
         }
 
+        int CountCarried(bool bonus)
+        {
+            int n = 0;
+            foreach (var g in carried)
+                if (g.isBonus == bonus) n++;
+            return n;
+        }
+
         void UpdateGifts()
         {
-            giftText.text = "GIFTS " + giftsCollected + "/" + gifts.Length;
-            giftText.color = AllGiftsCollected ? new Color(0.55f, 1f, 0.6f) : Color.white;
+            string text = "GIFTS " + RequiredCollected + "/" + requiredTotal;
+            if (bonusTotal > 0)
+                text += "   BONUS " + BonusCollected + "/" + bonusTotal;
+            giftText.text = text;
+            giftText.color = RequiredDone ? new Color(0.55f, 1f, 0.6f) : Color.white;
+            goal.SetOpen(RequiredDone);
         }
 
         void UpdateClock()
