@@ -5,8 +5,6 @@ using UnityEngine;
 
 namespace AyazAta.EditorTools
 {
-    // Сборки для сдачи: WebGL (для GitHub Pages) и Windows .exe (для демо по Zoom).
-    // Меню Ayaz Ata → Build WebGL / Build Windows. Результат — в папке Builds/ (её нет в git).
     public static class AyazBuild
     {
         const string Scene = "Assets/Ayaz/Scenes/Skeleton.unity";
@@ -22,7 +20,7 @@ namespace AyazAta.EditorTools
         public static void BuildWebGL()
         {
             CommonSettings();
-            // Без сжатия: GitHub Pages не умеет отдавать .br/.gz с нужными заголовками.
+
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.defaultWebScreenWidth = 1280;

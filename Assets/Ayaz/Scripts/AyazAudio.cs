@@ -2,14 +2,11 @@ using UnityEngine;
 
 namespace AyazAta
 {
-    // Все звуки игры: музыка, ветер и короткие эффекты.
-    // Остальные скрипты вызывают AyazAudio.Play(AyazAudio.Instance?.jump) и т.п.
     public class AyazAudio : MonoBehaviour
     {
         public static AyazAudio Instance { get; private set; }
 
         [Header("Фон")]
-        [Tooltip("Музыка играет по очереди: трек закончился — включается следующий.")]
         public AudioClip[] music;
         public AudioClip wind;
         [Range(0f, 1f)] public float musicVolume = 0.35f;
@@ -78,7 +75,6 @@ namespace AyazAta
             return s;
         }
 
-        // Сыграть короткий звук. Безопасно, если звука или объекта нет.
         public static void Play(AudioClip clip, float volume = 1f)
         {
             if (Instance == null || clip == null)
@@ -86,7 +82,6 @@ namespace AyazAta
             Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * volume);
         }
 
-        // Победа или проигрыш: музыку приглушаем, играем финальную мелодию.
         public static void PlayFinal(bool won)
         {
             if (Instance == null)
@@ -95,7 +90,6 @@ namespace AyazAta
             Play(won ? Instance.win : Instance.lose);
         }
 
-        // Новый забег: музыка снова на обычной громкости, финальная мелодия обрывается.
         public static void ResetMusic()
         {
             if (Instance == null)

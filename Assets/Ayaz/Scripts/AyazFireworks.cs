@@ -2,13 +2,11 @@ using UnityEngine;
 
 namespace AyazAta
 {
-    // Салют при победе: каждые полсекунды взрыв разноцветных искр в случайном месте неба над шаныраком.
     [RequireComponent(typeof(ParticleSystem))]
     public class AyazFireworks : MonoBehaviour
     {
         public float interval = 0.5f;
         public int sparksPerBurst = 70;
-        [Tooltip("В каком прямоугольнике вокруг центра появляются взрывы.")]
         public Vector2 area = new Vector2(10f, 4f);
 
         static readonly Color[] colors =
@@ -30,13 +28,12 @@ namespace AyazAta
             ps = GetComponent<ParticleSystem>();
         }
 
-        // Начать салют с центром в точке center.
         public void Play(Vector3 at)
         {
             center = at;
             playing = true;
             nextBurst = 0f;
-            ps.Play();   // без Play выпущенные искры не двигаются
+            ps.Play();
         }
 
         public void Stop()
@@ -56,7 +53,6 @@ namespace AyazAta
             var p = new ParticleSystem.EmitParams();
             for (int i = 0; i < sparksPerBurst; i++)
             {
-                // Искры разлетаются по кругу с разной скоростью.
                 float angle = Random.value * Mathf.PI * 2f;
                 float speed = Random.Range(2f, 6f);
                 p.position = pos;

@@ -3,7 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace AyazAta
 {
-    // Что сейчас нажато на экранных кнопках (телефон / планшет). Герой читает это вместе с клавиатурой.
     public static class AyazTouch
     {
         public static bool Left, Right, Jump;
@@ -14,7 +13,6 @@ namespace AyazAta
         public static bool Build => buildFrame == Time.frameCount;
         public static bool Roll => rollFrame == Time.frameCount;
 
-        // Нажатие засчитывается в следующем кадре: кнопка ловит палец до Update героя или после — неважно.
         public static void Press(AyazTouchButton.Kind kind)
         {
             int f = Time.frameCount + 1;
@@ -50,7 +48,6 @@ namespace AyazAta
         }
     }
 
-    // Экранная кнопка: держишь — нажата, отпустил или увёл палец — отпущена.
     public class AyazTouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         public enum Kind { Left, Right, Jump, Build, Roll, Pause }

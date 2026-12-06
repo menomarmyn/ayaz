@@ -3,48 +3,33 @@ using UnityEngine.InputSystem;
 
 namespace AyazAta
 {
-    // Аяз Ата: бег, прыжок и снег.
-    // Управление: A/D или стрелки — бег, Space / W / стрелка вверх — прыжок,
-    // E или Shift — построить снежный блок, X или J — покатить снежок.
-    // Снег — ресурс: тратится на блоки и снежки, пополняется, пока бежишь по снегу.
     [RequireComponent(typeof(Rigidbody2D))]
     public class AyazPlayer : MonoBehaviour
     {
         [Header("Бег")]
         public float moveSpeed = 7f;
-        [Tooltip("Разгон и торможение на льду (единиц скорости в секунду). Меньше — скользче.")]
         public float iceAcceleration = 9f;
 
         [Header("Прыжок")]
-        [Tooltip("Скорость отрыва. 15 при гравитации 3.5 даёт прыжок примерно на 3.3 юнита.")]
         public float jumpSpeed = 15f;
-        [Tooltip("Сколько секунд после схода с края ещё можно прыгнуть.")]
         public float coyoteTime = 0.1f;
-        [Tooltip("Сколько секунд помним нажатие прыжка до приземления.")]
         public float jumpBuffer = 0.12f;
-        [Tooltip("Во сколько раз гасим скорость вверх, если кнопку отпустили рано (короткий прыжок).")]
         [Range(0f, 1f)] public float jumpCut = 0.5f;
 
         [Header("Снег")]
         public float maxSnow = 5f;
-        [Tooltip("Сколько снега в секунду даёт бег по снегу.")]
         public float snowRegen = 0.8f;
         public float blockCost = 1f;
         public float snowballCost = 1f;
-        [Tooltip("Спрайт снежного блока (квадрат).")]
         public Sprite blockSprite;
-        [Tooltip("Спрайт снежка (круг).")]
         public Sprite snowballSprite;
         public Material spriteMaterial;
 
         [Header("Удар врага")]
-        [Tooltip("Сколько секунд после удара герой неуязвим и мигает.")]
         public float invulnerableTime = 1.2f;
-        [Tooltip("Сколько секунд после удара управление не слушается (герой отлетает).")]
         public float stunTime = 0.2f;
         public Vector2 knockbackSpeed = new Vector2(6f, 8f);
 
-        // Игра включает управление, когда начинается уровень.
         public bool ControlsEnabled { get; set; }
         public bool IsInvulnerable => Time.time < invulnerableUntil;
         public float VerticalSpeed => rb.linearVelocity.y;
@@ -53,7 +38,7 @@ namespace AyazAta
         public float HorizontalSpeed => rb.linearVelocity.x;
 
         Rigidbody2D rb;
-        Collider2D body;   // капсула: не цепляется за стыки блоков
+        Collider2D body;
         SpriteRenderer[] renderers;
         float moveInput;
         float facing = 1f;
@@ -64,7 +49,6 @@ namespace AyazAta
         float invulnerableUntil = -10f;
         float stunUntil = -10f;
 
-        // На земле: проверка прямоугольником под ногами, а не по касаниям.
         bool onGroundNow;
         bool Grounded => onGroundNow;
 
@@ -78,7 +62,6 @@ namespace AyazAta
 
         void Update()
         {
-            // Мигание во время неуязвимости.
             bool visible = !IsInvulnerable || Mathf.Repeat(Time.time * 12f, 1f) < 0.5f;
             foreach (var r in renderers)
                 r.enabled = visible;
@@ -90,14 +73,12 @@ namespace AyazAta
                 return;
             }
 
-            // Клавиатура (может не быть на телефоне) + экранные кнопки.
             bool k = kb != null;
             moveInput = 0f;
             if ((k && (kb.aKey.isPressed || kb.leftArrowKey.isPressed)) || AyazTouch.Left) moveInput -= 1f;
             if ((k && (kb.dKey.isPressed || kb.rightArrowKey.isPressed)) || AyazTouch.Right) moveInput += 1f;
             if (moveInput != 0f) facing = Mathf.Sign(moveInput);
 
-            // Бег по снегу пополняет запас снега.
             if (onSnow && moveInput != 0f)
                 Snow = Mathf.Min(maxSnow, Snow + snowRegen * Time.deltaTime);
 
@@ -112,7 +93,6 @@ namespace AyazAta
             if (jumpDown)
                 lastJumpPressTime = Time.time;
 
-            // Отпустил кнопку на взлёте — прыжок получается ниже.
             if (jumpUp && rb.linearVelocity.y > 0f)
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * jumpCut);
 
@@ -123,31 +103,28 @@ namespace AyazAta
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpSpeed);
                 AyazAudio.Play(AyazAudio.Instance?.jump, 0.6f);
                 lastJumpPressTime = -10f;
-                lastGroundedTime = -10f;   // Чтобы не прыгнуть второй раз в воздухе.
+                lastGroundedTime = -10f;
                 onGroundNow = false;
             }
         }
 
         void FixedUpdate()
         {
-            // Пока герой отлетает от удара, скорость по x не трогаем.
             if (Time.time >= stunUntil)
             {
                 float target = moveInput * moveSpeed;
                 float vx = onIce
-                    ? Mathf.MoveTowards(rb.linearVelocity.x, target, iceAcceleration * Time.fixedDeltaTime)  // лёд: скользим
-                    : target;                                                                                // снег: сразу
+                    ? Mathf.MoveTowards(rb.linearVelocity.x, target, iceAcceleration * Time.fixedDeltaTime)
+                    : target;
                 rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
             }
 
-            // Земля под ногами — небольшим прямоугольником у ног.
             CheckGround();
-            // Снег или лёд — по касаниям с прошлого шага физики.
+
             onSnow = onSnowThisStep;
             onIce = onIceThisStep;
             groundedThisStep = onSnowThisStep = onIceThisStep = false;
 
-            // Разворот спрайта по направлению взгляда.
             var s = transform.localScale;
             s.x = Mathf.Abs(s.x) * facing;
             transform.localScale = s;
@@ -187,12 +164,6 @@ namespace AyazAta
             }
         }
 
-        // ---------- Снег ----------
-
-        // Построить снежный блок.
-        // На земле — вплотную впереди на уровне ног (так строится мост через яму),
-        // а если там занято — на ступеньку выше (так строится лестница).
-        // В прыжке — прямо под ногами (можно подняться выше, чем прыгаешь).
         void TryBuild()
         {
             if (!SpendSnow(blockCost))
@@ -214,7 +185,7 @@ namespace AyazAta
 
             if (IsOccupied(center))
             {
-                Snow += blockCost;   // некуда ставить — снег не тратим
+                Snow += blockCost;
                 return;
             }
 
@@ -230,7 +201,6 @@ namespace AyazAta
             AyazAudio.Play(AyazAudio.Instance?.build);
         }
 
-        // Покатить снежок в сторону взгляда.
         void TryRoll()
         {
             if (!SpendSnow(snowballCost))
@@ -247,7 +217,7 @@ namespace AyazAta
             sr.sortingOrder = 9;
             var col = go.AddComponent<CircleCollider2D>();
             col.radius = 0.5f;
-            Physics2D.IgnoreCollision(col, body);   // снежок не толкает самого героя
+            Physics2D.IgnoreCollision(col, body);
             var ballRb = go.AddComponent<Rigidbody2D>();
             ballRb.gravityScale = 3f;
             ballRb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
@@ -269,7 +239,6 @@ namespace AyazAta
             return true;
         }
 
-        // Занято ли место под блок чем-то твёрдым (земля, платформа, другой блок, сам герой).
         bool IsOccupied(Vector2 center)
         {
             foreach (var c in Physics2D.OverlapBoxAll(center, new Vector2(0.9f, 0.9f), 0f))
@@ -283,9 +252,6 @@ namespace AyazAta
             Snow = maxSnow;
         }
 
-        // ---------- Удары и перезапуск ----------
-
-        // Отскок вверх, когда прыгнул на врага.
         public void Bounce(float speed)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, speed);
@@ -293,7 +259,6 @@ namespace AyazAta
             onGroundNow = false;
         }
 
-        // Удар врага: отлетает в сторону side (-1 влево, 1 вправо) и мигает.
         public void Knockback(float side)
         {
             rb.linearVelocity = new Vector2(side * knockbackSpeed.x, knockbackSpeed.y);
@@ -302,7 +267,6 @@ namespace AyazAta
             moveInput = 0f;
         }
 
-        // Вернуть героя на старт (для перезапуска без перезагрузки сцены).
         public void ResetTo(Vector3 position)
         {
             transform.position = position;

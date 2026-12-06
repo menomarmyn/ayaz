@@ -7,9 +7,6 @@ namespace AyazAta
 {
     public enum GameState { Menu, Playing, LevelDone, Won, Lost }
 
-    // Игровой цикл: стартовый экран -> города по очереди (Алматы, Караганда, Астана),
-    // в каждом часы до полуночи -> город пройден -> следующий ... -> салют и итог.
-    // Главное правило: время = здоровье. Всё плохое отнимает секунды до 00:00.
     public class AyazGame : MonoBehaviour
     {
         public static AyazGame Instance { get; private set; }
@@ -21,19 +18,14 @@ namespace AyazAta
         public AyazLevel[] levels;
 
         [Header("Время")]
-        [Tooltip("За сколько секунд до 00:00 часы краснеют и тикают.")]
         public float hurryTime = 15f;
 
         [Header("Урон (секунды)")]
-        [Tooltip("Удар врага, когда в мешке есть подарок (подарок выпадает).")]
         public float hitPenalty = 5f;
-        [Tooltip("Удар врага, когда мешок пуст.")]
         public float hitPenaltyNoGifts = 10f;
-        [Tooltip("Падение в яму.")]
         public float pitPenalty = 10f;
 
         [Header("Итог уровня")]
-        [Tooltip("Третья звезда: все подарки и не меньше стольких секунд в запасе.")]
         public float threeStarTime = 30f;
         public int pointsPerGift = 100;
         public int pointsPerSecond = 10;
@@ -54,7 +46,6 @@ namespace AyazAta
         public TextMeshProUGUI resultButtonText;
         public TextMeshProUGUI cityText;
         public GameObject pausePanel;
-        [Tooltip("Экранные кнопки: видны только на сенсорном экране и только во время игры.")]
         public GameObject touchPanel;
         bool touchDevice;
 
@@ -76,14 +67,14 @@ namespace AyazAta
         int totalStars;
         int starsAtLevelStart;
 
-        // Подарки в мешке, по порядку сбора: при ударе выпадает последний.
         readonly List<AyazGift> carried = new List<AyazGift>();
 
         AyazLevel Level => levels[current];
         bool IsLastLevel => current >= levels.Length - 1;
         int RequiredCollected => CountCarried(false);
         int BonusCollected => CountCarried(true);
-        bool RequiredDone => RequiredCollected >= requiredTotal;
+        bool BossAlive => Level.boss != null && !Level.boss.Defeated;
+        bool RequiredDone => RequiredCollected >= requiredTotal && !BossAlive;
 
         void Awake()
         {
@@ -99,7 +90,6 @@ namespace AyazAta
 
         void Update()
         {
-            // Enter работает вместо кнопок «Играть», «Дальше» и «Ещё раз».
             var kb = Keyboard.current;
             bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
             if (touchPanel != null)
@@ -120,6 +110,20 @@ namespace AyazAta
                 return;
             }
 
+            if (kb != null && State == GameState.Playing)
+            {
+                if (kb.f9Key.wasPressedThisFrame && current + 1 < levels.Length)
+                {
+                    StartLevel(current + 1);
+                    return;
+                }
+                if (kb.f10Key.wasPressedThisFrame)
+                {
+                    StartLevel(levels.Length - 1);
+                    return;
+                }
+            }
+
             if (enter && State == GameState.Menu)
                 StartGame();
             else if (enter && (State == GameState.LevelDone || State == GameState.Won || State == GameState.Lost))
@@ -129,7 +133,7 @@ namespace AyazAta
                 return;
 
             timeLeft -= Time.deltaTime;
-            // Последние секунды до полуночи — часы тикают каждую секунду.
+
             int second = Mathf.CeilToInt(timeLeft);
             if (timeLeft <= hurryTime && timeLeft > 0f && second != lastTickSecond)
             {
@@ -154,7 +158,6 @@ namespace AyazAta
             cityText.gameObject.SetActive(false);
         }
 
-        // Кнопка «Играть»: путь с первого города.
         public void StartGame()
         {
             totalScore = 0;
@@ -162,9 +165,6 @@ namespace AyazAta
             StartLevel(0);
         }
 
-        // ---------- Пауза (Esc) ----------
-
-        // Esc или кнопка «||» на телефоне.
         public void Pause()
         {
             if (Paused || State != GameState.Playing)
@@ -175,7 +175,6 @@ namespace AyazAta
             pausePanel.SetActive(true);
         }
 
-        // Кнопка «Продолжить» (или снова Esc / Enter).
         public void Resume()
         {
             Paused = false;
@@ -185,7 +184,6 @@ namespace AyazAta
                 player.ControlsEnabled = true;
         }
 
-        // Кнопка «Заново город»: счёт как на старте города.
         public void RestartCity()
         {
             Resume();
@@ -194,7 +192,6 @@ namespace AyazAta
             StartLevel(current);
         }
 
-        // Кнопка «В меню».
         public void QuitToMenu()
         {
             Resume();
@@ -202,7 +199,6 @@ namespace AyazAta
             ShowMenu();
         }
 
-        // Кнопка на экране результата: следующий город, повтор города или новая игра.
         public void Restart()
         {
             if (State == GameState.LevelDone)
@@ -213,7 +209,6 @@ namespace AyazAta
                 StartGame();
         }
 
-        // Включить только уровень index (его фон и объекты), остальные спрятать.
         void ShowLevel(int index)
         {
             current = index;
@@ -246,6 +241,8 @@ namespace AyazAta
                 snowman.ResetSnowman();
             foreach (var cp in Level.checkpoints)
                 cp.SetLit(false);
+            if (Level.boss != null)
+                Level.boss.ResetBoss();
             AyazSnowBlock.ClearAll();
             AyazSnowball.ClearAll();
             AyazEnemySnowball.ClearAll();
@@ -262,7 +259,6 @@ namespace AyazAta
             hudPanel.SetActive(true);
             UpdateClock();
 
-            // Название города крупно на пару секунд.
             string city = (current + 1) + "/" + levels.Length + "  " + Level.title;
             if (!string.IsNullOrEmpty(Level.subtitle))
                 city += "\n<size=60%>" + Level.subtitle + "</size>";
@@ -279,9 +275,6 @@ namespace AyazAta
                 cityText.gameObject.SetActive(false);
         }
 
-        // ---------- События уровня ----------
-
-        // Подарок вызывает, когда герой его коснулся. false — не засчитан (игра не идёт).
         public bool CollectGift(AyazGift gift)
         {
             if (State != GameState.Playing)
@@ -292,7 +285,6 @@ namespace AyazAta
             return true;
         }
 
-        // Враг задел героя. side — куда отлетает герой (-1 влево, 1 вправо).
         public void HitPlayer(float side)
         {
             if (State != GameState.Playing || player.IsInvulnerable)
@@ -303,7 +295,6 @@ namespace AyazAta
             AyazAudio.Play(AyazAudio.Instance?.hit);
             if (carried.Count > 0)
             {
-                // Последний собранный подарок вылетает из мешка — его можно успеть подобрать.
                 var gift = carried[carried.Count - 1];
                 carried.RemoveAt(carried.Count - 1);
                 gift.Drop(player.transform.position, side);
@@ -317,7 +308,6 @@ namespace AyazAta
             }
         }
 
-        // Герой упал в яму: обратно к последней ёлке, минус секунды.
         public void FallIntoPit()
         {
             if (State != GameState.Playing)
@@ -343,10 +333,10 @@ namespace AyazAta
         {
             if (State != GameState.Playing)
                 return;
-            // Шанырак закрыт, пока не собраны все обычные подарки.
+
             if (!RequiredDone)
             {
-                ShowWarn("COLLECT ALL GIFTS FIRST!", new Color(1f, 0.45f, 0.45f));
+                ShowWarn(BossAlive ? "DEFEAT ZHALMAUYZ KEMPIR FIRST!" : "COLLECT ALL GIFTS FIRST!", new Color(1f, 0.45f, 0.45f));
                 return;
             }
 
@@ -371,7 +361,6 @@ namespace AyazAta
                 return;
             }
 
-            // Последний город — салют и итог всего пути.
             if (fireworks != null)
                 fireworks.Play(Level.goal.transform.position + new Vector3(-3f, 5f, 0f));
 
@@ -396,13 +385,11 @@ namespace AyazAta
             if (State != GameState.Playing)
                 return;
             AyazAudio.PlayFinal(false);
-            // Повтор города: счёт и звёзды — как были на его старте.
+
             totalScore = scoreAtLevelStart;
             totalStars = starsAtLevelStart;
             Finish(GameState.Lost, reason, new Color(1f, 0.45f, 0.45f), "TRY AGAIN");
         }
-
-        // ---------- Вспомогательное ----------
 
         void Penalty(float seconds, string prefix)
         {
@@ -410,7 +397,6 @@ namespace AyazAta
             ShowWarn(prefix + Mathf.RoundToInt(seconds) + " SEC", new Color(1f, 0.45f, 0.45f));
         }
 
-        // Красная подсказка на 2 секунды (например, «нет снега»).
         public void ShowWarn(string text)
         {
             ShowWarn(text, new Color(1f, 0.45f, 0.45f));
@@ -451,11 +437,22 @@ namespace AyazAta
             return n;
         }
 
+        public void OnBossChanged()
+        {
+            UpdateGifts();
+            if (Level.boss != null && Level.boss.Defeated)
+                ShowWarn("ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", new Color(0.55f, 1f, 0.6f));
+        }
+
         void UpdateGifts()
         {
             string text = "GIFTS " + RequiredCollected + "/" + requiredTotal;
             if (bonusTotal > 0)
                 text += "   BONUS " + BonusCollected + "/" + bonusTotal;
+            if (Level.boss != null)
+                text = Level.boss.Defeated
+                    ? "KEMPIR DEFEATED!  " + text
+                    : "KEMPIR " + new string('#', Level.boss.Health) + new string('-', Level.boss.maxHealth - Level.boss.Health) + "  " + text;
             giftText.text = text;
             giftText.color = RequiredDone ? new Color(0.55f, 1f, 0.6f) : Color.white;
             Level.goal.SetOpen(RequiredDone);
@@ -467,7 +464,6 @@ namespace AyazAta
             clockText.color = timeLeft <= hurryTime ? new Color(1f, 0.45f, 0.45f) : Color.white;
         }
 
-        // Сколько осталось секунд -> время на часах: 120 c -> "23:58:00", 0 -> "00:00:00".
         static string MidnightClock(float secondsLeft)
         {
             int left = Mathf.CeilToInt(Mathf.Max(secondsLeft, 0f));

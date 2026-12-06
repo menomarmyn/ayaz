@@ -10,8 +10,6 @@ using UnityEngine.UI;
 
 namespace AyazAta.EditorTools
 {
-    // Меню Ayaz Ata -> Build Skeleton Scene: собирает сцену-скелет с нуля.
-    // Ничего из старых файлов проекта не трогает, всё кладёт в Assets/Ayaz.
     public static class AyazSkeletonBuilder
     {
         const string Root = "Assets/Ayaz";
@@ -26,12 +24,11 @@ namespace AyazAta.EditorTools
         static Sprite square;
         static Sprite circle;
         static Sprite triangle;
-        // Где камера на старте строящегося уровня: от этой точки считается параллакс его фона.
+
         static Vector2 layerAnchor;
         static Material spriteMaterial;
         static Material particleMaterial;
 
-        // Арт из наборов pzUH (CC0), см. Assets/Ayaz/Art/Packs/CREDITS.txt.
         const string PacksDir = ArtDir + "/Packs";
         static Sprite tileTopLeft, tileTop, tileTopRight, tileLeft, tileMiddle, tileRight;
         static Sprite snowmanSprite, treeSprite, iceBoxSprite, crystalSprite, signSprite;
@@ -61,8 +58,6 @@ namespace AyazAta.EditorTools
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // --- Города-уровни ---
-            // Три уровня лежат в одной сцене далеко друг от друга; игра включает только текущий.
             particleMaterial = CreateParticleMaterial();
             triangle = CreateTriangleSprite();
             var levels = new[]
@@ -70,13 +65,9 @@ namespace AyazAta.EditorTools
                 BuildAlmaty(0f),
                 BuildKaraganda(1000f),
                 BuildAstana(2000f),
+                BuildSquare(3000f),
             };
 
-            // --- Герой ---
-            // Корень — физика, картинка — дочерний спрайт с ногами на дне коллайдера.
-            // Физика: капсула (не цепляется за стыки блоков и края платформ),
-            // без трения, прыжок 15. Гравитация 3.5: с ней прыжок 3.3 юнита и ~6 юнитов в длину,
-            // поэтому ямы по 8 юнитов и стены по 5 нельзя взять без снежного моста и ступеньки.
             var playerGo = new GameObject("Player");
             playerGo.transform.position = levels[0].playerStart.position;
             var playerCol = playerGo.AddComponent<CapsuleCollider2D>();
@@ -106,7 +97,6 @@ namespace AyazAta.EditorTools
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
-            // --- Камера ---
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             camGo.transform.position = new Vector3(levels[0].playerStart.position.x + 3f, 2.5f, -10f);
@@ -114,16 +104,14 @@ namespace AyazAta.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.03f, 0.05f, 0.14f);   // ночное небо
+            cam.backgroundColor = new Color(0.03f, 0.05f, 0.14f);
             camGo.AddComponent<AudioListener>();
             var follow = camGo.AddComponent<AyazCamera>();
             follow.target = playerGo.transform;
 
-            // --- Атмосфера: снегопад и салют (фон у каждого города свой) ---
             BuildSnowfall(camGo.transform);
             var fireworks = BuildFireworks();
 
-            // --- Игра и интерфейс ---
             var game = new GameObject("Game").AddComponent<AyazGame>();
             game.player = player;
             game.levels = levels;
@@ -136,8 +124,6 @@ namespace AyazAta.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Ayaz] Skeleton scene built: " + ScenePath);
         }
-
-        // ---------- Интерфейс ----------
 
         static void BuildUI(AyazGame game)
         {
@@ -154,14 +140,12 @@ namespace AyazAta.EditorTools
             es.AddComponent<EventSystem>();
             es.AddComponent<InputSystemUIInputModule>();
 
-            // Стартовый экран.
             var start = Panel(canvasGo.transform, "StartPanel", new Color(0f, 0f, 0.05f, 0.85f));
             Text(start, "Title", "AYAZ ATA", 120, new Vector2(0f, 220f), new Color(0.75f, 0.9f, 1f));
             Text(start, "Hint", "ALMATY - KARAGANDA - ASTANA\nIN EVERY CITY: COLLECT THE GIFTS AND REACH THE SHANYRAK BEFORE 00:00\n\nA/D - RUN    SPACE - JUMP\nE - BUILD SNOW BLOCK (MELTS!)    X - ROLL SNOWBALL    ESC - PAUSE\nRUN ON SNOW TO GET MORE SNOW.  ICE IS SLIPPERY!", 36, new Vector2(0f, 10f), Color.white);
             var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, -170f));
             UnityEventTools.AddPersistentListener(play.onClick, game.StartGame);
 
-            // Часы во время игры.
             var hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(canvasGo.transform, false);
             Stretch(hud.GetComponent<RectTransform>());
@@ -171,7 +155,6 @@ namespace AyazAta.EditorTools
             clockRt.pivot = new Vector2(0.5f, 1f);
             clockRt.anchoredPosition = new Vector2(0f, -30f);
 
-            // Счётчик подарков в левом верхнем углу.
             var giftText = Text(hud.transform, "Gifts", "GIFTS 0/0", 48, Vector2.zero, Color.white);
             var giftRt = giftText.rectTransform;
             giftRt.anchorMin = giftRt.anchorMax = new Vector2(0f, 1f);
@@ -180,7 +163,6 @@ namespace AyazAta.EditorTools
             giftRt.anchoredPosition = new Vector2(40f, -40f);
             giftText.alignment = TextAlignmentOptions.Left;
 
-            // Запас снега под счётчиком подарков.
             var snowText = Text(hud.transform, "Snow", "SNOW #####", 48, Vector2.zero, new Color(0.75f, 0.9f, 1f));
             var snowRt = snowText.rectTransform;
             snowRt.anchorMin = snowRt.anchorMax = new Vector2(0f, 1f);
@@ -189,24 +171,19 @@ namespace AyazAta.EditorTools
             snowRt.anchoredPosition = new Vector2(40f, -110f);
             snowText.alignment = TextAlignmentOptions.Left;
 
-            // Подсказка, если пришёл к шаныраку без всех подарков.
             var warnText = Text(hud.transform, "Warn", "COLLECT ALL GIFTS FIRST!", 56, new Vector2(0f, 250f), new Color(1f, 0.45f, 0.45f));
             warnText.gameObject.SetActive(false);
 
-            // Экран результата.
-            // Полупрозрачный, чтобы за ним был виден салют.
             var result = Panel(canvasGo.transform, "ResultPanel", new Color(0f, 0f, 0.05f, 0.45f));
             var resultText = Text(result, "ResultText", "RESULT", 64, new Vector2(0f, 130f), Color.white);
             resultText.rectTransform.sizeDelta = new Vector2(1600f, 480f);
             var again = ButtonUI(result, "AgainButton", "PLAY AGAIN", new Vector2(0f, -230f));
             UnityEventTools.AddPersistentListener(again.onClick, game.Restart);
 
-            // Название города при входе в уровень: крупно посередине, пропадает через 3 секунды.
             var cityText = Text(canvasGo.transform, "CityTitle", "1/3  ALMATY", 110, new Vector2(0f, 120f), new Color(1f, 0.9f, 0.55f));
             cityText.rectTransform.sizeDelta = new Vector2(1800f, 360f);
             cityText.gameObject.SetActive(false);
 
-            // Пауза (Esc): поверх игры, мир замирает.
             var pause = Panel(canvasGo.transform, "PausePanel", new Color(0f, 0f, 0.05f, 0.7f));
             Text(pause, "PauseTitle", "PAUSE", 110, new Vector2(0f, 250f), new Color(0.75f, 0.9f, 1f));
             Text(pause, "PauseHint", "ESC - CONTINUE", 36, new Vector2(0f, 150f), Color.white);
@@ -219,7 +196,6 @@ namespace AyazAta.EditorTools
             pause.gameObject.SetActive(false);
             game.pausePanel = pause.gameObject;
 
-            // Экранные кнопки для телефона: включаются сами на сенсорном экране во время игры.
             var touch = new GameObject("TouchControls", typeof(RectTransform));
             touch.transform.SetParent(canvasGo.transform, false);
             Stretch(touch.GetComponent<RectTransform>());
@@ -244,7 +220,6 @@ namespace AyazAta.EditorTools
             game.cityText = cityText;
         }
 
-        // Круглая полупрозрачная кнопка в углу экрана. anchor — угол (0,0 — левый нижний), pos — отступ от него.
         static void TouchButton(Transform parent, AyazTouchButton.Kind kind, string label, Vector2 anchor, Vector2 pos, float size)
         {
             var go = new GameObject("Touch_" + kind, typeof(RectTransform), typeof(Image));
@@ -308,14 +283,8 @@ namespace AyazAta.EditorTools
             rt.offsetMax = Vector2.zero;
         }
 
-        // ---------- Уровень ----------
-
-        // Кусок земли от x = fromX до x = toX, верх на y = topY, низ на y = -4.
-        // topY > 0 — уступ или стена: на высокий забираются по снежным ступенькам.
         static void Ground(Transform parent, float fromX, float toX, float topY = 0f)
         {
-            // Корень — один коллайдер на весь кусок, картинка — тайлы 1x1 юнит:
-            // верхний ряд со снегом, ниже земля; по краям — краевые тайлы.
             float width = toX - fromX;
             float height = topY + 4f;
             var go = new GameObject("Ground");
@@ -323,7 +292,7 @@ namespace AyazAta.EditorTools
             go.transform.localPosition = new Vector2(fromX + width / 2f, (topY - 4f) / 2f);
             var col = go.AddComponent<BoxCollider2D>();
             col.size = new Vector2(width, height);
-            go.AddComponent<AyazSurface>().icy = false;   // снег: бег по нему даёт снег
+            go.AddComponent<AyazSurface>().icy = false;
 
             float left = -width / 2f, right = width / 2f;
             float middle = width - 2f;
@@ -348,7 +317,6 @@ namespace AyazAta.EditorTools
             sr.size = size;
         }
 
-        // Ледяная платформа из ледяных кубиков 0.5 x 0.5: скользкая, снега не даёт.
         static void IcePlatform(Transform parent, Vector2 center, Vector2 size, Color color)
         {
             var go = new GameObject("IcePlatform");
@@ -371,7 +339,82 @@ namespace AyazAta.EditorTools
             }
         }
 
-        // Украшение из набора: ногами на точке feet, высотой height юнитов.
+        static AyazLevel BuildSquare(float ox)
+        {
+            var level = LevelRoot("Level4_Square", ox, "NEW YEAR SQUARE", "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", 120f);
+            var t = level.transform;
+            Color ice = new Color(0.6f, 0.8f, 0.95f);
+
+            Ground(t, -14f, -10f, 8f);
+            Ground(t, -10f, 34f);
+            Ground(t, 34f, 38f, 8f);
+            IcePlatform(t, new Vector2(8f, 3f), new Vector2(3f, 0.5f), ice);
+            IcePlatform(t, new Vector2(21f, 3f), new Vector2(3f, 0.5f), ice);
+
+            Decor(t, "BigTree", treeSprite, new Vector2(14f, 0f), 9f);
+            var rnd = new System.Random(7);
+            Color[] lights = { new Color(1f, 0.3f, 0.3f), new Color(1f, 0.85f, 0.3f), new Color(0.4f, 0.8f, 1f), new Color(0.5f, 1f, 0.5f) };
+            for (int i = 0; i < 18; i++)
+            {
+                float h = 1.2f + (float)rnd.NextDouble() * 6.5f;
+                float w = (9f - h) * 0.32f;
+                float x = 14f + ((float)rnd.NextDouble() * 2f - 1f) * w;
+                SpriteObjLocal(t, "Light", circle, new Vector2(x, h), new Vector2(0.25f, 0.25f), lights[i % lights.Length], 2);
+            }
+
+            WorldText(t, new Vector2(-4f, 6f), "NEW YEAR SQUARE: ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!");
+            WorldText(t, new Vector2(-4f, 4.5f), "X - SNOWBALL HURTS HER.  JUMP ON HER HEAD.  HIDE BEHIND SNOW BLOCKS!");
+
+            level.goal = Yurt(t, new Vector2(30f, 0f));
+            level.gifts = new AyazGift[0];
+            level.checkpoints = new AyazCheckpoint[0];
+            level.snowmen = new AyazSnowman[0];
+            level.boss = Boss(t, new Vector2(18f, 0f));
+            KillZone(t);
+
+            BuildSky(t, 4f);
+            AstanaBackground(t);
+            return level;
+        }
+
+        static AyazBoss Boss(Transform parent, Vector2 feet)
+        {
+            var go = new GameObject("Boss_ZhalmauyzKempir");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = feet;
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(2f, 3.6f);
+            col.offset = new Vector2(0f, 1.8f);
+
+            var body = new GameObject("Body");
+            body.transform.SetParent(go.transform, false);
+            float k = 3.8f / snowmanSprite.bounds.size.y;
+            body.transform.localScale = new Vector3(k, k, 1f);
+            var bodySr = body.AddComponent<SpriteRenderer>();
+            bodySr.sprite = snowmanSprite;
+            if (spriteMaterial != null) bodySr.sharedMaterial = spriteMaterial;
+            bodySr.color = new Color(0.78f, 0.66f, 1f);
+            bodySr.sortingOrder = 7;
+
+            Color hat = new Color(0.22f, 0.08f, 0.32f);
+            Part(go.transform, "HatBrim", new Vector2(0f, 3.5f), new Vector2(2.2f, 0.18f), hat, 9);
+            SpriteObjLocal(go.transform, "Hat", triangle, new Vector2(0.1f, 3.55f), new Vector2(1.3f, 1.8f), hat, 9);
+            Part(go.transform, "HatBand", new Vector2(0f, 3.7f), new Vector2(1.05f, 0.15f), new Color(0.85f, 0.2f, 0.2f), 10);
+            Part(go.transform, "EyeL", new Vector2(-0.05f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
+            Part(go.transform, "EyeR", new Vector2(0.35f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
+            var brow = Part(go.transform, "Brow", new Vector2(0.15f, 3.25f), new Vector2(0.6f, 0.08f), new Color(0.15f, 0.1f, 0.2f), 9);
+            brow.localRotation = Quaternion.Euler(0f, 0f, -15f);
+
+            var boss = go.AddComponent<AyazBoss>();
+            boss.minX = 4f;
+            boss.maxX = 26f;
+            boss.bodies = new[] { bodySr };
+            boss.ballSprite = circle;
+            boss.ballMaterial = spriteMaterial;
+            return boss;
+        }
+
         static void Decor(Transform parent, string name, Sprite sprite, Vector2 feet, float height)
         {
             var go = new GameObject(name);
@@ -385,7 +428,6 @@ namespace AyazAta.EditorTools
             sr.sortingOrder = 1;
         }
 
-        // Юрта с шаныраком: белый войлок, красный орнамент, дверь светится, когда юрта открыта.
         static AyazGoal Yurt(Transform parent, Vector2 feet)
         {
             var go = new GameObject("Goal_Yurt");
@@ -428,7 +470,6 @@ namespace AyazAta.EditorTools
             return go.transform;
         }
 
-        // Надпись-подсказка прямо в мире уровня.
         static void WorldText(Transform parent, Vector2 pos, string text)
         {
             var go = new GameObject("Hint");
@@ -457,8 +498,6 @@ namespace AyazAta.EditorTools
             return go;
         }
 
-        // Подарок: коробка с лентой, триггер без физики.
-        // Обычный — красный с жёлтой лентой, бонусный — золотой с красной.
         static AyazGift Gift(Transform parent, Vector2 pos, bool bonus)
         {
             Color box = bonus ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.2f, 0.25f);
@@ -482,8 +521,6 @@ namespace AyazAta.EditorTools
             return gift;
         }
 
-        // Ёлка-чекпоинт: корень на земле, ствол и три яруса. Огоньки и звезда — отдельный объект,
-        // выключен, пока герой не пробежал мимо.
         static AyazCheckpoint Checkpoint(Transform parent, Vector2 feet)
         {
             var go = new GameObject("Checkpoint_Tree");
@@ -494,7 +531,6 @@ namespace AyazAta.EditorTools
             col.size = new Vector2(1.6f, 3f);
             col.offset = new Vector2(0f, 1.5f);
 
-            // Ёлка из набора, высотой 3 юнита, ногами на земле.
             var tree = new GameObject("Tree");
             tree.transform.SetParent(go.transform, false);
             float k = 3f / treeSprite.bounds.size.y;
@@ -524,8 +560,6 @@ namespace AyazAta.EditorTools
             return cp;
         }
 
-        // Снеговик: корень стоит ногами на земле (feet), тело и голова — дочерние спрайты.
-        // Ледяной (spiky) — голубоватый, с сосульками на голове, ходит медленнее.
         static AyazSnowman Snowman(Transform parent, Vector2 feet, float patrol, bool spiky, bool thrower = false)
         {
             var go = new GameObject("Snowman");
@@ -536,7 +570,6 @@ namespace AyazAta.EditorTools
             col.size = new Vector2(1f, 1.7f);
             col.offset = new Vector2(0f, 0.85f);
 
-            // Снеговик из набора, высотой 1.8 юнита; ледяной — голубоватый.
             var body = new GameObject("Body");
             body.transform.SetParent(go.transform, false);
             float k = 1.8f / snowmanSprite.bounds.size.y;
@@ -547,13 +580,11 @@ namespace AyazAta.EditorTools
             bodySr.color = spiky ? new Color(0.7f, 0.85f, 1f) : Color.white;
             bodySr.sortingOrder = 7;
 
-            // Злые брови — чтобы было видно, что это враг.
             var brow = Part(go.transform, "Brow", new Vector2(0.1f, 1.62f), new Vector2(0.3f, 0.06f), new Color(0.15f, 0.15f, 0.2f), 8);
             brow.localRotation = Quaternion.Euler(0f, 0f, -20f);
 
             if (spiky)
             {
-                // Ледяные кристаллы на голове: прыгать на такого нельзя.
                 var crown = new GameObject("IceCrown");
                 crown.transform.SetParent(go.transform, false);
                 crown.transform.localPosition = new Vector2(0f, 1.6f);
@@ -567,7 +598,6 @@ namespace AyazAta.EditorTools
 
             if (thrower)
             {
-                // Метатель: красное ведро на голове и снежок в руке.
                 Part(go.transform, "Bucket", new Vector2(0f, 1.85f), new Vector2(0.55f, 0.35f), new Color(0.85f, 0.2f, 0.2f), 8);
                 Part(go.transform, "BucketRim", new Vector2(0f, 1.68f), new Vector2(0.7f, 0.08f), new Color(0.6f, 0.12f, 0.12f), 8);
                 SpriteObjLocal(go.transform, "HeldBall", circle, new Vector2(0.55f, 1.15f), new Vector2(0.4f, 0.4f), new Color(0.85f, 0.93f, 1f), 9);
@@ -598,15 +628,13 @@ namespace AyazAta.EditorTools
             return go.transform;
         }
 
-        // ---------- Арт из наборов ----------
-
         static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
 
         static void LoadArt()
         {
             string w = PacksDir + "/Winter/";
-            // Весь мир в одном пиксельном стиле с героем: тайлы, лёд, ёлки, подарки, таблички.
+
             tileTopLeft = PixelSprite(w + "Tile_TopLeft.png", "Tile_TopLeft", 128f, Center, true);
             tileTop = PixelSprite(w + "Tile_Top.png", "Tile_Top", 128f, Center, true);
             tileTopRight = PixelSprite(w + "Tile_TopRight.png", "Tile_TopRight", 128f, Center, true);
@@ -614,14 +642,12 @@ namespace AyazAta.EditorTools
             tileMiddle = PixelSprite(w + "Tile_Middle.png", "Tile_Middle", 128f, Center, true);
             tileRight = PixelSprite(w + "Tile_Right.png", "Tile_Right", 128f, Center, true);
             iceBoxSprite = PixelSprite(w + "IceBox.png", "IceBox", 101f, Center);
-            // Персонажи — пиксель-арт: уменьшаем исходник до ~32 px в высоту, без сглаживания, с тёмным контуром.
+
             snowmanSprite = PixelSprite(w + "SnowMan.png", "SnowMan", 100f, Bottom);
             treeSprite = PixelSprite(w + "Tree_2.png", "Tree", 100f, Bottom);
             crystalSprite = PixelSprite(w + "Crystal.png", "Crystal", 100f, Bottom);
             signSprite = PixelSprite(w + "Sign_2.png", "Sign", 100f, Bottom);
 
-            // Кадры героя 173x200: 114 px на юнит даёт рост около 1.75 юнита.
-            // Ноги в кадре стойки чуть выше нижнего края — поднимаем опорную точку.
             string h = PacksDir + "/Hero/";
             var heroPivot = new Vector2(0.5f, 0.045f);
             heroIdle = new Sprite[8];
@@ -634,16 +660,11 @@ namespace AyazAta.EditorTools
             heroJumpFall = PixelSprite(h + "jump_02.png", "Hero_jump_1", 114f, heroPivot);
         }
 
-        // ---------- Пиксель-арт ----------
-
         const string PixelDir = ArtDir + "/Pixel";
-        // Плотность пикселей у всех персонажей одна: 18 пикселей на юнит (герой ~32 px в высоту).
+
         const float PixelPPU = 18f;
         static readonly Color32 OutlineColor = new Color32(22, 26, 48, 255);
 
-        // Делает из гладкой картинки пиксельную: уменьшает (усреднение с учётом прозрачности),
-        // режет полупрозрачность, сокращает цвета, обводит тёмным контуром. Сохраняет PNG в Art/Pixel
-        // и импортирует без сглаживания. Исходник (CC0) не меняется.
         static Sprite PixelSprite(string srcPath, string name, float srcPPU, Vector2 pivot, bool tile = false)
         {
             if (!File.Exists(srcPath))
@@ -674,11 +695,10 @@ namespace AyazAta.EditorTools
                     r += c.r * ca; g += c.g * ca; b += c.b * ca; a += ca; n++;
                 }
                 if (a / n < 0.45f) { dst[y * w + x] = new Color32(0, 0, 0, 0); continue; }
-                // 8 уровней на канал — ограниченная палитра, как в пиксель-арте.
+
                 dst[y * w + x] = new Color32(Quant(r / a), Quant(g / a), Quant(b / a), 255);
             }
 
-            // Контур: прозрачный пиксель рядом с непрозрачным становится тёмным (у тайлов не нужен — они стыкуются).
             var outlined = (Color32[])dst.Clone();
             for (int y = 0; y < hgt && !tile; y++)
             for (int x = 0; x < w; x++)
@@ -725,8 +745,6 @@ namespace AyazAta.EditorTools
             return (byte)(q * 255 / (levels - 1));
         }
 
-        // Настроить импорт картинки как спрайта (плотность, опорная точка) и загрузить её.
-        // fullRect нужен для тайлов, которые растягиваются плиткой (SpriteDrawMode.Tiled).
         static Sprite PackSprite(string path, float ppu, Vector2 pivot, bool fullRect)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -752,9 +770,6 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        // ---------- Звук ----------
-
-        // Объект со всеми звуками висит на камере: AudioListener там же, громкость не зависит от расстояния.
         static void BuildAudio(Transform cam)
         {
             var go = new GameObject("Audio");
@@ -776,7 +791,6 @@ namespace AyazAta.EditorTools
             a.lose = Clip("Lose.ogg");
         }
 
-        // Загрузить звук из Assets/Ayaz/Audio. Длинные (музыку) грузим потоком, чтобы не держать в памяти.
         static AudioClip Clip(string file, bool stream = false)
         {
             string path = Root + "/Audio/" + file;
@@ -795,11 +809,6 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
 
-        // ---------- Атмосфера ----------
-
-        // ---------- Города ----------
-
-        // Пустой уровень: корень в точке (ox, 0), старт героя, параметры для экрана.
         static AyazLevel LevelRoot(string name, float ox, string title, string subtitle, float time)
         {
             var go = new GameObject(name);
@@ -812,12 +821,11 @@ namespace AyazAta.EditorTools
             start.transform.SetParent(go.transform, false);
             start.transform.localPosition = new Vector3(-6f, 1f, 0f);
             level.playerStart = start.transform;
-            // Камера на старте уровня: над героем со сдвигом (3, 1.5) — от неё считается параллакс фона.
+
             layerAnchor = new Vector2(ox - 3f, 2.5f);
             return level;
         }
 
-        // Зона падения под уровнем.
         static void KillZone(Transform parent)
         {
             var kill = new GameObject("KillZone");
@@ -829,14 +837,12 @@ namespace AyazAta.EditorTools
             kill.AddComponent<AyazKillZone>();
         }
 
-        // Подсказка в мире и табличка под ней на земле.
         static void Hint(Transform parent, Vector2 textPos, string text, float signX, float signY = 0f)
         {
             WorldText(parent, textPos, text);
             Decor(parent, "Sign", signSprite, new Vector2(signX, signY), 1f);
         }
 
-        // 1. Алматы — обучение: каждая механика по очереди, с подсказкой перед ней.
         static AyazLevel BuildAlmaty(float ox)
         {
             var level = LevelRoot("Level1_Almaty", ox, "ALMATY", "LEARN THE SNOW UNDER ALATAU", 120f);
@@ -845,9 +851,9 @@ namespace AyazAta.EditorTools
 
             Ground(t, -10f, 14f);
             Ground(t, 17f, 38f);
-            Ground(t, 38f, 44f, 5.5f);     // высокая стена: только по снежной ступеньке
+            Ground(t, 38f, 44f, 5.5f);
             Ground(t, 44f, 58f);
-            Ground(t, 66f, 86f);           // яма 58..66 — через снежный мост
+            Ground(t, 66f, 86f);
             IcePlatform(t, new Vector2(24f, 2.5f), new Vector2(4f, 0.5f), ice);
             IcePlatform(t, new Vector2(72f, 2.5f), new Vector2(4f, 0.5f), ice);
 
@@ -864,11 +870,11 @@ namespace AyazAta.EditorTools
             level.gifts = new[]
             {
                 Gift(t, new Vector2(2f, 0.8f), false),
-                Gift(t, new Vector2(24f, 3.5f), false),     // на ледяной платформе
-                Gift(t, new Vector2(41f, 6.3f), false),     // на стене
+                Gift(t, new Vector2(24f, 3.5f), false),
+                Gift(t, new Vector2(41f, 6.3f), false),
                 Gift(t, new Vector2(72f, 3.5f), false),
-                Gift(t, new Vector2(15.5f, 2.5f), true),    // бонус над первой ямой
-                Gift(t, new Vector2(62f, 2.5f), true),      // бонус над широкой ямой
+                Gift(t, new Vector2(15.5f, 2.5f), true),
+                Gift(t, new Vector2(62f, 2.5f), true),
             };
             level.checkpoints = new[] { Checkpoint(t, new Vector2(46f, 0f)) };
             level.snowmen = new[]
@@ -885,7 +891,6 @@ namespace AyazAta.EditorTools
             return level;
         }
 
-        // 2. Караганда — шахтёрский город: терриконы, копры, шахтные провалы.
         static AyazLevel BuildKaraganda(float ox)
         {
             var level = LevelRoot("Level2_Karaganda", ox, "KARAGANDA", "CITY OF MINERS", 150f);
@@ -894,12 +899,12 @@ namespace AyazAta.EditorTools
 
             Ground(t, -10f, 10f);
             Ground(t, 14f, 26f);
-            Ground(t, 34f, 44f);            // провал 26..34 — мост
-            Ground(t, 44f, 48f, 5f);        // стена
-            Ground(t, 48f, 60f, 2f);        // плато
+            Ground(t, 34f, 44f);
+            Ground(t, 44f, 48f, 5f);
+            Ground(t, 48f, 60f, 2f);
             Ground(t, 64f, 80f);
-            Ground(t, 88f, 96f);            // провал 80..88 — мост
-            Ground(t, 96f, 99f, 4.5f);      // стена
+            Ground(t, 88f, 96f);
+            Ground(t, 96f, 99f, 4.5f);
             Ground(t, 99f, 114f);
             IcePlatform(t, new Vector2(20f, 2.5f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(68f, 2.5f), new Vector2(3f, 0.5f), ice);
@@ -916,11 +921,11 @@ namespace AyazAta.EditorTools
             level.gifts = new[]
             {
                 Gift(t, new Vector2(20f, 3.5f), false),
-                Gift(t, new Vector2(54f, 3f), false),       // на плато
+                Gift(t, new Vector2(54f, 3f), false),
                 Gift(t, new Vector2(92f, 0.8f), false),
                 Gift(t, new Vector2(104f, 0.8f), false),
-                Gift(t, new Vector2(30f, 3.5f), true),      // бонус над провалом
-                Gift(t, new Vector2(72f, 5.5f), true),      // бонус на верхнем льду
+                Gift(t, new Vector2(30f, 3.5f), true),
+                Gift(t, new Vector2(72f, 5.5f), true),
             };
             level.checkpoints = new[]
             {
@@ -943,7 +948,6 @@ namespace AyazAta.EditorTools
             return level;
         }
 
-        // 3. Астана — столица и финал: длинный лёд, высокие стены, ледяные снеговики.
         static AyazLevel BuildAstana(float ox)
         {
             var level = LevelRoot("Level3_Astana", ox, "ASTANA", "THE CAPITAL. MINUS 40 AND ONE LAST SHANYRAK", 160f);
@@ -952,14 +956,14 @@ namespace AyazAta.EditorTools
 
             Ground(t, -10f, 12f);
             Ground(t, 16f, 30f);
-            Ground(t, 42f, 50f);            // яма 30..42 с ледяным островом посередине
-            Ground(t, 50f, 53f, 5.5f);      // стена
-            Ground(t, 53f, 64f, 3f);        // плато
-            Ground(t, 72f, 96f);            // яма 64..72 — мост
+            Ground(t, 42f, 50f);
+            Ground(t, 50f, 53f, 5.5f);
+            Ground(t, 53f, 64f, 3f);
+            Ground(t, 72f, 96f);
             Ground(t, 100f, 118f);
             IcePlatform(t, new Vector2(19f, 2.5f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(24f, 4f), new Vector2(3f, 0.5f), ice);
-            IcePlatform(t, new Vector2(36f, -0.25f), new Vector2(4f, 0.5f), ice);   // ледяной остров
+            IcePlatform(t, new Vector2(36f, -0.25f), new Vector2(4f, 0.5f), ice);
             IcePlatform(t, new Vector2(84f, 2.5f), new Vector2(4f, 0.5f), ice);
 
             WorldText(t, new Vector2(-5f, 4.5f), "ASTANA - THE CAPITAL. MINUS 40 TONIGHT!");
@@ -971,11 +975,11 @@ namespace AyazAta.EditorTools
             level.gifts = new[]
             {
                 Gift(t, new Vector2(2f, 0.8f), false),
-                Gift(t, new Vector2(24f, 5f), false),       // на верхнем льду
-                Gift(t, new Vector2(58f, 4f), false),       // на плато
+                Gift(t, new Vector2(24f, 5f), false),
+                Gift(t, new Vector2(58f, 4f), false),
                 Gift(t, new Vector2(84f, 3.5f), false),
-                Gift(t, new Vector2(36f, 2.5f), true),      // бонус над ледяным островом
-                Gift(t, new Vector2(92f, 5.5f), true),      // бонус высоко: снежная башня
+                Gift(t, new Vector2(36f, 2.5f), true),
+                Gift(t, new Vector2(92f, 5.5f), true),
             };
             level.checkpoints = new[]
             {
@@ -998,12 +1002,9 @@ namespace AyazAta.EditorTools
             return level;
         }
 
-        // ---------- Фоны городов ----------
-
         static readonly Color SkyColor = new Color(0.03f, 0.05f, 0.14f);
         static readonly Color Warm = new Color(1f, 0.75f, 0.35f);
 
-        // Звёзды и луна — у каждого города своё небо, почти неподвижное.
         static void BuildSky(Transform level, float moonX)
         {
             var rnd = new System.Random(2026);
@@ -1020,7 +1021,6 @@ namespace AyazAta.EditorTools
             SpriteObj(moon, "Moon", circle, new Vector2(moonX, 6.5f), new Vector2(1.6f, 1.6f), new Color(1f, 0.96f, 0.82f), -45);
         }
 
-        // Алматы: две гряды Алатау, Кок-Тобе с телебашней, огни города.
         static void AlmatyBackground(Transform level)
         {
             var farSprite = CreateMountainSprite(ArtDir + "/Mountains_Far.png", 11,
@@ -1034,7 +1034,6 @@ namespace AyazAta.EditorTools
             for (float x = -24f; x <= 72f; x += 16f)
                 SpriteObj(near, "Mountains", nearSprite, new Vector2(x, 1f), Vector2.one, Color.white, -35);
 
-            // Кок-Тобе: холм и телебашня с красными огнями.
             var tower = Layer(level, "KokTobe", 0.55f, 0.8f);
             KokTobe(tower, 8f);
             KokTobe(tower, 40f);
@@ -1054,10 +1053,9 @@ namespace AyazAta.EditorTools
                 SpriteObj(layer, "Red", circle, new Vector2(x, 3.5f + i * 2.4f), new Vector2(0.18f, 0.18f), new Color(1f, 0.25f, 0.25f), -32);
         }
 
-        // Караганда: низкие холмы степи, терриконы в снегу, шахтные копры со звездой, пятиэтажки.
         static void KaragandaBackground(Transform level)
         {
-            var rnd = new System.Random(1934);   // год основания Караганды
+            var rnd = new System.Random(1934);
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
 
             var hillSprite = CreateMountainSprite(ArtDir + "/Hills_Steppe.png", 5,
@@ -1066,7 +1064,6 @@ namespace AyazAta.EditorTools
             for (float x = -24f; x <= 40f; x += 16f)
                 SpriteObj(far, "Hills", hillSprite, new Vector2(x, 0.6f), Vector2.one, Color.white, -40);
 
-            // Терриконы: тёмные конусы породы со снежной шапкой.
             var heaps = Layer(level, "Terrikons", 0.6f, 0.8f);
             Color rock = new Color(0.1f, 0.09f, 0.14f);
             Color cap = new Color(0.78f, 0.82f, 0.95f);
@@ -1077,7 +1074,6 @@ namespace AyazAta.EditorTools
                 SpriteObj(heaps, "Snow", triangle, new Vector2(x, h * 0.72f), new Vector2(w * 0.28f, h * 0.28f), cap, -35);
             }
 
-            // Копры — башни над шахтами, с колесом и красной звездой.
             var frames = Layer(level, "Headframes", 0.45f, 0.7f);
             for (float x = -2f; x <= 70f; x += 24f)
                 Headframe(frames, x);
@@ -1096,20 +1092,19 @@ namespace AyazAta.EditorTools
             for (int i = 1; i <= 3; i++)
                 SpriteObj(layer, "Bar", square, new Vector2(x, i * 1.5f), new Vector2(1.6f - i * 0.25f, 0.12f), steel, -33);
             SpriteObj(layer, "Top", square, new Vector2(x, 6f), new Vector2(1.6f, 0.25f), steel, -33);
-            // Колесо: тёмный круг с «дыркой» цвета неба.
+
             SpriteObj(layer, "Wheel", circle, new Vector2(x, 6.7f), new Vector2(1.3f, 1.3f), steel, -33);
             SpriteObj(layer, "WheelHole", circle, new Vector2(x, 6.7f), new Vector2(0.95f, 0.95f), SkyColor, -32);
             SpriteObj(layer, "Hub", circle, new Vector2(x, 6.7f), new Vector2(0.2f, 0.2f), steel, -31);
-            // Красная звезда: два повёрнутых квадрата.
+
             Color red = new Color(0.95f, 0.2f, 0.2f);
             SpriteObj(layer, "Star", square, new Vector2(x, 7.7f), new Vector2(0.4f, 0.4f), red, -31);
             var s2 = SpriteObj(layer, "Star", square, new Vector2(x, 7.7f), new Vector2(0.4f, 0.4f), red, -31);
             s2.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            // Надшахтное здание с окнами.
+
             Building(layer, x + 1.8f, 3f, 1.6f, steel, -32, new System.Random((int)(x * 10f) + 7));
         }
 
-        // Астана: силуэты небоскрёбов, Хан Шатыр, Байтерек с золотым шаром.
         static void AstanaBackground(Transform level)
         {
             var rnd = new System.Random(1997);
@@ -1133,18 +1128,18 @@ namespace AyazAta.EditorTools
         {
             Color white = new Color(0.78f, 0.84f, 0.95f);
             Color gold = new Color(1f, 0.78f, 0.3f);
-            // Ствол из трёх сходящихся опор.
+
             SpriteObj(layer, "Trunk", square, new Vector2(x, 2.8f), new Vector2(0.22f, 5.6f), white, -33);
             var a = SpriteObj(layer, "Rib", square, new Vector2(x - 0.3f, 2.8f), new Vector2(0.1f, 5.6f), white, -33);
             a.localRotation = Quaternion.Euler(0f, 0f, -4f);
             var b = SpriteObj(layer, "Rib", square, new Vector2(x + 0.3f, 2.8f), new Vector2(0.1f, 5.6f), white, -33);
             b.localRotation = Quaternion.Euler(0f, 0f, 4f);
-            // Чаша: ветви раскрываются вверх.
+
             var c = SpriteObj(layer, "Branch", square, new Vector2(x - 0.55f, 6.1f), new Vector2(0.12f, 1.6f), white, -33);
             c.localRotation = Quaternion.Euler(0f, 0f, 30f);
             var d = SpriteObj(layer, "Branch", square, new Vector2(x + 0.55f, 6.1f), new Vector2(0.12f, 1.6f), white, -33);
             d.localRotation = Quaternion.Euler(0f, 0f, -30f);
-            // Золотой шар со свечением.
+
             SpriteObj(layer, "Glow", circle, new Vector2(x, 7f), new Vector2(3f, 3f), new Color(1f, 0.8f, 0.35f, 0.18f), -34);
             SpriteObj(layer, "Sphere", circle, new Vector2(x, 7f), new Vector2(1.4f, 1.4f), gold, -32);
         }
@@ -1158,7 +1153,6 @@ namespace AyazAta.EditorTools
                 SpriteObj(layer, "Light", square, new Vector2(x - 0.15f * i, i * 1f), new Vector2(5.2f - i * 1.1f, 0.06f), Warm, -33);
         }
 
-        // Ряд домов с горящими окнами от x = fromX до x = toX.
         static void City(Transform layer, float fromX, float toX, float minH, float maxH, int seed)
         {
             var rnd = new System.Random(seed);
@@ -1168,7 +1162,6 @@ namespace AyazAta.EditorTools
                 Building(layer, x, R(1.4f, 2.6f), R(minH, maxH), wall, -30, rnd);
         }
 
-        // Дом: тёмный прямоугольник, часть окон горит тёплым светом.
         static void Building(Transform layer, float x, float w, float h, Color wall, int order, System.Random rnd)
         {
             SpriteObj(layer, "House", square, new Vector2(x, h / 2f - 0.5f), new Vector2(w, h + 1f), wall, order);
@@ -1178,7 +1171,6 @@ namespace AyazAta.EditorTools
                         SpriteObj(layer, "Window", square, new Vector2(x + wx, wy), new Vector2(0.2f, 0.25f), Warm, order + 1);
         }
 
-        // Равнобедренный треугольник 1x1 юнит, опорная точка — середина основания.
         static Sprite CreateTriangleSprite()
         {
             string path = ArtDir + "/Triangle.png";
@@ -1240,12 +1232,11 @@ namespace AyazAta.EditorTools
             return go.transform;
         }
 
-        // Снегопад: облако снежинок над камерой, медленно падают и покачиваются.
         static void BuildSnowfall(Transform cam)
         {
             var go = new GameObject("Snowfall");
             go.transform.SetParent(cam, false);
-            go.transform.localPosition = new Vector3(2f, 7.5f, 10f);   // над экраном, на z = 0
+            go.transform.localPosition = new Vector3(2f, 7.5f, 10f);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -1285,7 +1276,6 @@ namespace AyazAta.EditorTools
             ps.Play();
         }
 
-        // Салют: система частиц без своего выпуска — искры выпускает AyazFireworks при победе.
         static AyazFireworks BuildFireworks()
         {
             var go = new GameObject("Fireworks");
@@ -1324,7 +1314,6 @@ namespace AyazAta.EditorTools
             return go.AddComponent<AyazFireworks>();
         }
 
-        // Материал для частиц: тот же спрайтовый Unlit-шейдер, но с текстурой круга.
         static Material CreateParticleMaterial()
         {
             const string path = ArtDir + "/Particle.mat";
@@ -1339,8 +1328,6 @@ namespace AyazAta.EditorTools
             return mat;
         }
 
-        // Гряда гор: силуэт из суммы синусоид, у высоких вершин — снежные шапки.
-        // 256x96 пикселей при 16 px на юнит = 16x6 юнитов; края стыкуются (период = ширина).
         static Sprite CreateMountainSprite(string path, int seed, Color body, Color cap, float heightScale)
         {
             if (!File.Exists(path))
@@ -1357,7 +1344,7 @@ namespace AyazAta.EditorTools
                             + 0.15f * Mathf.Sin(twoPi * (u * 5f + seed * 0.37f))
                             + 0.07f * Mathf.Sin(twoPi * (u * 11f + seed * 0.71f));
                     int top = Mathf.Clamp(Mathf.RoundToInt(h * (0.25f + 0.65f * n * heightScale)), 1, h);
-                    bool snowy = top > h * 0.6f;   // шапки только на высоких вершинах
+                    bool snowy = top > h * 0.6f;
                     for (int y = 0; y < h; y++)
                     {
                         Color c = Color.clear;
@@ -1383,9 +1370,6 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        // ---------- Ассеты ----------
-
-        // Белый квадрат 1x1 юнит: из него собраны все блоки и герой.
         static Sprite CreateSquareSprite()
         {
             if (!File.Exists(SpritePath))
@@ -1409,7 +1393,6 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
         }
 
-        // Белый круг диаметром 1 юнит — для снежков.
         static Sprite CreateCircleSprite()
         {
             if (!File.Exists(CirclePath))
@@ -1441,7 +1424,6 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
         }
 
-        // В URP 2D обычный спрайтовый материал без 2D-света рисуется чёрным, поэтому берём Unlit.
         static Material FindUnlitSpriteMaterial()
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(
@@ -1451,7 +1433,7 @@ namespace AyazAta.EditorTools
 
             var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
             if (shader == null)
-                return null;   // Не URP: оставляем материал по умолчанию.
+                return null;
 
             const string path = ArtDir + "/SpriteUnlit.mat";
             mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -1463,7 +1445,6 @@ namespace AyazAta.EditorTools
             return mat;
         }
 
-        // Без трения герой не прилипает к стенам в прыжке.
         static PhysicsMaterial2D CreateNoFrictionMaterial()
         {
             var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(NoFrictionPath);

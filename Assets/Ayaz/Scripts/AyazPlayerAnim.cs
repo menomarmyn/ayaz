@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace AyazAta
 {
-    // Покадровая анимация героя: стоит, бежит, летит вверх, падает.
-    // Кадры — отдельные спрайты, скрипт просто подставляет нужный по времени.
     [RequireComponent(typeof(AyazPlayer))]
     public class AyazPlayerAnim : MonoBehaviour
     {
