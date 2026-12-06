@@ -18,7 +18,7 @@ namespace AyazAta
 
         [Header("Снег")]
         public float maxSnow = 5f;
-        public float snowRegen = 0.8f;
+        public float snowRegen = 1f;
         public float blockCost = 1f;
         public float snowballCost = 1f;
         public Sprite blockSprite;
@@ -26,7 +26,7 @@ namespace AyazAta
         public Material spriteMaterial;
 
         [Header("Удар врага")]
-        public float invulnerableTime = 1.2f;
+        public float invulnerableTime = 1.4f;
         public float stunTime = 0.2f;
         public Vector2 knockbackSpeed = new Vector2(6f, 8f);
 
@@ -36,6 +36,7 @@ namespace AyazAta
         public float Snow { get; private set; }
         public bool IsGrounded => Grounded;
         public float HorizontalSpeed => rb.linearVelocity.x;
+        public SpriteRenderer[] Renderers => renderers;
 
         Rigidbody2D rb;
         Collider2D body;
@@ -218,6 +219,7 @@ namespace AyazAta
             go.AddComponent<BoxCollider2D>();
             go.AddComponent<AyazSnowBlock>();
             AyazAudio.Play(AyazAudio.Instance?.build);
+            AyazFX.SnowPuff(center + Vector2.down * 0.4f);
         }
 
         void TryRoll()

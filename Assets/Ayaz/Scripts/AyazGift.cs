@@ -57,6 +57,7 @@ namespace AyazAta
                 return;
             dropped = false;
             SetVisible(true);
+            AyazFX.GiftSparkle(transform.position);
             gameObject.SetActive(false);
         }
 

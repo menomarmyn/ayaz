@@ -22,8 +22,8 @@ namespace AyazAta
 
         [Header("Урон (секунды)")]
         public float hitPenalty = 5f;
-        public float hitPenaltyNoGifts = 10f;
-        public float pitPenalty = 10f;
+        public float hitPenaltyNoGifts = 7f;
+        public float pitPenalty = 8f;
 
         [Header("Итог уровня")]
         public float threeStarTime = 30f;
@@ -48,6 +48,8 @@ namespace AyazAta
         public GameObject pausePanel;
         public GameObject touchPanel;
         public AyazLocText[] soundLabels;
+        public UnityEngine.UI.Image[] snowCells;
+        public TextMeshProUGUI menuBestText;
         bool touchDevice;
 
         public bool Paused { get; private set; }
@@ -160,6 +162,15 @@ namespace AyazAta
             resultPanel.SetActive(false);
             if (pausePanel != null) pausePanel.SetActive(false);
             cityText.gameObject.SetActive(false);
+            RefreshMenuBest();
+        }
+
+        public void RefreshMenuBest()
+        {
+            if (menuBestText == null)
+                return;
+            int best = PlayerPrefs.GetInt(BestKey, 0);
+            menuBestText.text = best > 0 ? AyazLoc.F("BEST {0}", best) : "";
         }
 
         public void StartGame()
@@ -296,6 +307,9 @@ namespace AyazAta
 
             player.Knockback(side);
             if (cameraFollow != null) cameraFollow.Shake(0.25f, 0.3f);
+            AyazFX.Flash(player.Renderers);
+            AyazFX.HurtSpark(player.transform.position);
+            AyazFX.HitStop(AyazFX.Instance != null ? AyazFX.Instance.hitStopHurt : 0.07f);
             AyazAudio.Play(AyazAudio.Instance?.hit);
             if (carried.Count > 0)
             {
@@ -399,6 +413,7 @@ namespace AyazAta
         public void SetLanguage(int index)
         {
             AyazLoc.Lang = index;
+            RefreshMenuBest();
         }
 
         public void ToggleSound()
@@ -425,10 +440,29 @@ namespace AyazAta
 
         void UpdateSnow()
         {
-            int have = Mathf.FloorToInt(player.Snow);
-            int max = Mathf.RoundToInt(player.maxSnow);
-            snowText.text = L("SNOW ") + new string('#', have) + new string('.', Mathf.Max(0, max - have));
-            snowText.color = have > 0 ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f);
+            float snow = player.Snow;
+            bool empty = snow < 1f;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f);
+            if (snowCells == null || snowCells.Length == 0)
+            {
+                int have = Mathf.FloorToInt(snow);
+                int max = Mathf.RoundToInt(player.maxSnow);
+                snowText.text = L("SNOW ") + new string('#', have) + new string('.', Mathf.Max(0, max - have));
+            }
+            else
+            {
+                for (int i = 0; i < snowCells.Length; i++)
+                {
+                    float fill = Mathf.Clamp01(snow - i);
+                    var cell = snowCells[i];
+                    cell.fillAmount = fill;
+                    cell.color = fill >= 1f ? new Color(0.85f, 0.95f, 1f) : new Color(0.5f, 0.7f, 0.95f, 0.85f);
+                    var back = cell.transform.parent.GetComponent<UnityEngine.UI.Image>();
+                    if (back != null)
+                        back.color = empty ? Color.Lerp(new Color(0.45f, 0.1f, 0.12f, 0.9f), new Color(0.9f, 0.25f, 0.25f, 0.9f), pulse) : new Color(0.08f, 0.12f, 0.25f, 0.85f);
+                }
+            }
+            snowText.color = empty ? Color.Lerp(new Color(1f, 0.45f, 0.45f), Color.white, pulse * 0.4f) : new Color(0.75f, 0.9f, 1f);
         }
 
         void ShowWarn(string text, Color color)

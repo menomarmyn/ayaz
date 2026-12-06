@@ -6,6 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace AyazAta.EditorTools
@@ -28,6 +30,10 @@ namespace AyazAta.EditorTools
         static Vector2 layerAnchor;
         static Material spriteMaterial;
         static Material particleMaterial;
+        static Material flashMaterial;
+        static Material textMaterial;
+        static Sprite buttonSprite;
+        static Sprite panelSprite;
 
         const string PacksDir = ArtDir + "/Packs";
         static Sprite tileTopLeft, tileTop, tileTopRight, tileLeft, tileMiddle, tileRight;
@@ -54,6 +60,7 @@ namespace AyazAta.EditorTools
             circle = CreateCircleSprite();
             LoadArt();
             spriteMaterial = FindUnlitSpriteMaterial();
+            flashMaterial = CreateFlashMaterial();
             var noFriction = CreateNoFrictionMaterial();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -79,7 +86,7 @@ namespace AyazAta.EditorTools
             heroGo.transform.localPosition = new Vector3(0f, -0.7f, 0f);
             var sr = heroGo.AddComponent<SpriteRenderer>();
             sr.sprite = heroIdle.Length > 0 ? heroIdle[0] : square;
-            if (spriteMaterial != null) sr.sharedMaterial = spriteMaterial;
+            if (flashMaterial != null) sr.sharedMaterial = flashMaterial;
             sr.sortingOrder = 10;
             var player = playerGo.AddComponent<AyazPlayer>();
             var anim = playerGo.AddComponent<AyazPlayerAnim>();
@@ -111,6 +118,7 @@ namespace AyazAta.EditorTools
 
             BuildSnowfall(camGo.transform);
             var fireworks = BuildFireworks();
+            BuildFX(cam);
 
             var game = new GameObject("Game").AddComponent<AyazGame>();
             game.player = player;
@@ -125,8 +133,17 @@ namespace AyazAta.EditorTools
             Debug.Log("[Ayaz] Skeleton scene built: " + ScenePath);
         }
 
+        static readonly Color Navy = new Color(0.12f, 0.17f, 0.34f, 0.94f);
+        static readonly Color Ice = new Color(0.8f, 0.93f, 1f);
+        static readonly Color Gold = new Color(1f, 0.82f, 0.35f);
+        static readonly Color ButtonBlue = new Color(0.22f, 0.45f, 0.85f);
+
         static void BuildUI(AyazGame game)
         {
+            buttonSprite = PixelUISprite(ArtDir + "/UI_Button.png", false);
+            panelSprite = PixelUISprite(ArtDir + "/UI_Panel.png", true);
+            textMaterial = CreateTextMaterial();
+
             var canvasGo = new GameObject("Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -140,72 +157,115 @@ namespace AyazAta.EditorTools
             es.AddComponent<EventSystem>();
             es.AddComponent<InputSystemUIInputModule>();
 
-            var start = Panel(canvasGo.transform, "StartPanel", new Color(0f, 0f, 0.05f, 0.85f));
-            Text(start, "Title", "AYAZ ATA", 120, new Vector2(0f, 290f), new Color(0.75f, 0.9f, 1f));
-            Text(start, "Hint", AyazLoc.StartHint, 36, new Vector2(0f, 20f), Color.white);
-            var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, -170f));
+            var start = Panel(canvasGo.transform, "StartPanel", new Color(0.02f, 0.04f, 0.12f, 0.66f));
+            Band(start, "TopShade", new Vector2(0f, 1f), 420f, new Color(0.01f, 0.02f, 0.08f, 0.55f));
+            Band(start, "BottomShade", new Vector2(0f, 0f), 260f, new Color(0.01f, 0.02f, 0.08f, 0.55f));
+            var title = Text(start, "Title", "AYAZ ATA", 150, new Vector2(0f, 345f), Ice);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 10f;
+            title.gameObject.AddComponent<AyazUIPulse>();
+            Text(start, "Subtitle", "SAVE THE NEW YEAR", 46, new Vector2(0f, 245f), Gold).characterSpacing = 6f;
+            var best = Text(start, "Best", "BEST 0", 34, new Vector2(0f, 180f), new Color(1f, 0.92f, 0.6f));
+            best.rectTransform.sizeDelta = new Vector2(800f, 70f);
+
+            var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, 50f), new Vector2(560f, 130f), new Color(0.95f, 0.3f, 0.3f), Color.white, 60);
             UnityEventTools.AddPersistentListener(play.onClick, game.StartGame);
-            Text(start, "Subtitle", "SAVE THE NEW YEAR", 48, new Vector2(0f, 190f), new Color(1f, 0.9f, 0.55f));
+            var howButton = ButtonUI(start, "HowButton", "HOW TO PLAY", new Vector2(0f, -85f), new Vector2(560f, 110f), ButtonBlue, Color.white, 40);
+            var soundMenu = ButtonUI(start, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -205f), new Vector2(560f, 100f), new Color(0.45f, 0.55f, 0.75f), Color.white, 34);
+            UnityEventTools.AddPersistentListener(soundMenu.onClick, game.ToggleSound);
             string[] langs = { "EN", "RU", "KZ" };
             for (int i = 0; i < langs.Length; i++)
             {
-                var lb = ButtonUI(start, "Lang_" + langs[i], langs[i], new Vector2(-190f + 190f * i, -320f));
-                lb.GetComponent<RectTransform>().sizeDelta = new Vector2(160f, 80f);
+                var lb = ButtonUI(start, "Lang_" + langs[i], langs[i], new Vector2(-190f + 190f * i, -320f), new Vector2(170f, 90f), new Color(0.3f, 0.4f, 0.62f), Color.white, 36);
                 UnityEventTools.AddIntPersistentListener(lb.onClick, game.SetLanguage, i);
             }
-            var soundMenu = ButtonUI(start, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -430f));
-            soundMenu.GetComponent<RectTransform>().sizeDelta = new Vector2(540f, 80f);
-            UnityEventTools.AddPersistentListener(soundMenu.onClick, game.ToggleSound);
+            Text(start, "Tagline", "COLLECT THE GIFTS - BEAT MIDNIGHT", 32, new Vector2(0f, -450f), new Color(0.75f, 0.82f, 0.95f));
+
+            var how = Panel(start, "HowToPlay", new Color(0.01f, 0.02f, 0.08f, 0.7f));
+            var howCard = Card(how, "HowCard", new Vector2(0f, 0f), new Vector2(1320f, 720f), Navy);
+            var howTitle = Text(howCard, "HowTitle", "HOW TO PLAY", 64, new Vector2(0f, 270f), Gold);
+            howTitle.fontStyle = FontStyles.Bold;
+            howTitle.rectTransform.sizeDelta = new Vector2(1200f, 100f);
+            var hint = Text(howCard, "Hint", AyazLoc.StartHint, 34, new Vector2(0f, 10f), Color.white);
+            hint.rectTransform.sizeDelta = new Vector2(1200f, 380f);
+            hint.enableAutoSizing = true;
+            hint.fontSizeMin = 20f;
+            hint.fontSizeMax = 34f;
+            hint.lineSpacing = 14f;
+            var howBack = ButtonUI(howCard, "BackButton", "BACK", new Vector2(0f, -270f), new Vector2(420f, 110f), new Color(0.95f, 0.3f, 0.3f), Color.white, 44);
+            UnityEventTools.AddBoolPersistentListener(howBack.onClick, how.gameObject.SetActive, false);
+            UnityEventTools.AddBoolPersistentListener(howButton.onClick, how.gameObject.SetActive, true);
+            how.gameObject.SetActive(false);
 
             var hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(canvasGo.transform, false);
             Stretch(hud.GetComponent<RectTransform>());
-            var clock = Text(hud.transform, "Clock", "23:58:00", 64, Vector2.zero, Color.white);
-            var clockRt = clock.rectTransform;
-            clockRt.anchorMin = clockRt.anchorMax = new Vector2(0.5f, 1f);
-            clockRt.pivot = new Vector2(0.5f, 1f);
-            clockRt.anchoredPosition = new Vector2(0f, -30f);
 
-            var giftText = Text(hud.transform, "Gifts", "GIFTS 0/0", 48, Vector2.zero, Color.white);
-            var giftRt = giftText.rectTransform;
-            giftRt.anchorMin = giftRt.anchorMax = new Vector2(0f, 1f);
-            giftRt.pivot = new Vector2(0f, 1f);
-            giftRt.sizeDelta = new Vector2(900f, 80f);
-            giftRt.anchoredPosition = new Vector2(40f, -40f);
-            giftText.alignment = TextAlignmentOptions.Left;
+            var clockPill = Card(hud.transform, "ClockPill", Vector2.zero, new Vector2(380f, 104f), Navy);
+            Anchor(clockPill, new Vector2(0.5f, 1f), new Vector2(0f, -24f));
+            var clock = Text(clockPill, "Clock", "23:58:00", 64, Vector2.zero, Color.white);
+            clock.fontStyle = FontStyles.Bold;
+            Stretch(clock.rectTransform);
 
-            var snowText = Text(hud.transform, "Snow", "SNOW #####", 48, Vector2.zero, new Color(0.75f, 0.9f, 1f));
-            var snowRt = snowText.rectTransform;
-            snowRt.anchorMin = snowRt.anchorMax = new Vector2(0f, 1f);
-            snowRt.pivot = new Vector2(0f, 1f);
-            snowRt.sizeDelta = new Vector2(900f, 80f);
-            snowRt.anchoredPosition = new Vector2(40f, -110f);
-            snowText.alignment = TextAlignmentOptions.Left;
+            var giftPill = Card(hud.transform, "GiftPill", Vector2.zero, new Vector2(640f, 84f), Navy);
+            Anchor(giftPill, new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(0f, 1f));
+            var icon = Img(giftPill, "GiftIcon", square, new Vector2(48f, 0f), new Vector2(46f, 46f), new Color(0.9f, 0.2f, 0.25f));
+            Img(icon, "RibbonV", square, Vector2.zero, new Vector2(12f, 46f), new Color(1f, 0.85f, 0.3f));
+            Img(icon, "RibbonH", square, Vector2.zero, new Vector2(46f, 12f), new Color(1f, 0.85f, 0.3f));
+            var giftText = Text(giftPill, "Gifts", "GIFTS 0/0", 40, new Vector2(0f, 0f), Color.white);
+            LeftText(giftText, 92f, 900f);
+
+            var snowPill = Card(hud.transform, "SnowPill", Vector2.zero, new Vector2(640f, 84f), Navy);
+            Anchor(snowPill, new Vector2(0f, 1f), new Vector2(30f, -128f), new Vector2(0f, 1f));
+            var flake = Img(snowPill, "SnowIcon", circle, new Vector2(48f, 0f), new Vector2(42f, 42f), Ice);
+            Img(flake, "Core", circle, Vector2.zero, new Vector2(18f, 18f), new Color(0.5f, 0.75f, 1f));
+            var snowText = Text(snowPill, "Snow", "SNOW ", 36, Vector2.zero, Ice);
+            LeftText(snowText, 92f, 200f);
+            var cells = new Image[5];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                var back = Img(snowPill, "Cell" + i, panelSprite, new Vector2(270f + i * 72f, 0f), new Vector2(64f, 48f), new Color(0.08f, 0.12f, 0.25f, 0.85f));
+                back.GetComponent<Image>().type = UnityEngine.UI.Image.Type.Sliced;
+                back.GetComponent<Image>().pixelsPerUnitMultiplier = 0.4f;
+                var fill = Img(back, "Fill", square, Vector2.zero, new Vector2(52f, 36f), Ice).GetComponent<Image>();
+                fill.type = UnityEngine.UI.Image.Type.Filled;
+                fill.fillMethod = UnityEngine.UI.Image.FillMethod.Vertical;
+                fill.fillOrigin = 0;
+                cells[i] = fill;
+            }
 
             var warnText = Text(hud.transform, "Warn", "COLLECT ALL GIFTS FIRST!", 56, new Vector2(0f, 250f), new Color(1f, 0.45f, 0.45f));
+            warnText.fontStyle = FontStyles.Bold;
             warnText.gameObject.SetActive(false);
 
-            var result = Panel(canvasGo.transform, "ResultPanel", new Color(0f, 0f, 0.05f, 0.45f));
-            var resultText = Text(result, "ResultText", "RESULT", 64, new Vector2(0f, 130f), Color.white);
-            resultText.rectTransform.sizeDelta = new Vector2(1600f, 480f);
-            var again = ButtonUI(result, "AgainButton", "PLAY AGAIN", new Vector2(0f, -230f));
+            var result = Panel(canvasGo.transform, "ResultPanel", new Color(0.01f, 0.02f, 0.08f, 0.55f));
+            var resultCard = Card(result, "ResultCard", new Vector2(0f, 20f), new Vector2(1440f, 740f), Navy);
+            var resultText = Text(resultCard, "ResultText", "RESULT", 58, new Vector2(0f, 100f), Color.white);
+            resultText.rectTransform.sizeDelta = new Vector2(1320f, 480f);
+            resultText.enableAutoSizing = true;
+            resultText.fontSizeMin = 28f;
+            resultText.fontSizeMax = 58f;
+            var again = ButtonUI(resultCard, "AgainButton", "PLAY AGAIN", new Vector2(0f, -260f), new Vector2(520f, 120f), Gold, Navy, 50);
             UnityEventTools.AddPersistentListener(again.onClick, game.Restart);
 
-            var cityText = Text(canvasGo.transform, "CityTitle", "1/3  ALMATY", 110, new Vector2(0f, 120f), new Color(1f, 0.9f, 0.55f));
+            var cityText = Text(canvasGo.transform, "CityTitle", "1/3  ALMATY", 110, new Vector2(0f, 120f), Gold);
+            cityText.fontStyle = FontStyles.Bold;
             cityText.rectTransform.sizeDelta = new Vector2(1800f, 360f);
             cityText.gameObject.SetActive(false);
 
-            var pause = Panel(canvasGo.transform, "PausePanel", new Color(0f, 0f, 0.05f, 0.7f));
-            Text(pause, "PauseTitle", "PAUSE", 110, new Vector2(0f, 250f), new Color(0.75f, 0.9f, 1f));
-            Text(pause, "PauseHint", "ESC - CONTINUE", 36, new Vector2(0f, 150f), Color.white);
-            var resume = ButtonUI(pause, "ResumeButton", "CONTINUE", new Vector2(0f, 20f));
+            var pause = Panel(canvasGo.transform, "PausePanel", new Color(0.01f, 0.02f, 0.08f, 0.6f));
+            var pauseCard = Card(pause, "PauseCard", Vector2.zero, new Vector2(640f, 800f), Navy);
+            var pauseTitle = Text(pauseCard, "PauseTitle", "PAUSE", 96, new Vector2(0f, 290f), Ice);
+            pauseTitle.fontStyle = FontStyles.Bold;
+            pauseTitle.rectTransform.sizeDelta = new Vector2(600f, 140f);
+            Text(pauseCard, "PauseHint", "ESC - CONTINUE", 30, new Vector2(0f, 205f), new Color(1f, 1f, 1f, 0.7f)).rectTransform.sizeDelta = new Vector2(600f, 60f);
+            var resume = ButtonUI(pauseCard, "ResumeButton", "CONTINUE", new Vector2(0f, 80f), new Vector2(500f, 110f), Gold, Navy, 44);
             UnityEventTools.AddPersistentListener(resume.onClick, game.Resume);
-            var restartCity = ButtonUI(pause, "RestartCityButton", "RESTART CITY", new Vector2(0f, -110f));
+            var restartCity = ButtonUI(pauseCard, "RestartCityButton", "RESTART CITY", new Vector2(0f, -50f), new Vector2(500f, 100f), ButtonBlue, Color.white, 40);
             UnityEventTools.AddPersistentListener(restartCity.onClick, game.RestartCity);
-            var toMenu = ButtonUI(pause, "MenuButton", "MAIN MENU", new Vector2(0f, -240f));
+            var toMenu = ButtonUI(pauseCard, "MenuButton", "MAIN MENU", new Vector2(0f, -170f), new Vector2(500f, 100f), ButtonBlue, Color.white, 40);
             UnityEventTools.AddPersistentListener(toMenu.onClick, game.QuitToMenu);
-            var soundPause = ButtonUI(pause, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -370f));
-            soundPause.GetComponent<RectTransform>().sizeDelta = new Vector2(540f, 80f);
+            var soundPause = ButtonUI(pauseCard, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -290f), new Vector2(500f, 84f), new Color(0.12f, 0.2f, 0.42f), Color.white, 32);
             UnityEventTools.AddPersistentListener(soundPause.onClick, game.ToggleSound);
             game.soundLabels = new[]
             {
@@ -227,7 +287,7 @@ namespace AyazAta.EditorTools
             touch.SetActive(false);
             game.touchPanel = touch;
 
-            foreach (var dynamicText in new[] { clock, giftText, snowText, warnText, resultText, again.GetComponentInChildren<TextMeshProUGUI>(), cityText })
+            foreach (var dynamicText in new[] { clock, giftText, warnText, resultText, again.GetComponentInChildren<TextMeshProUGUI>(), cityText, best })
                 Object.DestroyImmediate(dynamicText.GetComponent<AyazLocText>());
 
             game.startPanel = start.gameObject;
@@ -236,6 +296,8 @@ namespace AyazAta.EditorTools
             game.clockText = clock;
             game.giftText = giftText;
             game.snowText = snowText;
+            game.snowCells = cells;
+            game.menuBestText = best;
             game.warnText = warnText;
             game.resultText = resultText;
             game.resultButtonText = again.GetComponentInChildren<TextMeshProUGUI>();
@@ -268,11 +330,90 @@ namespace AyazAta.EditorTools
             return go.transform;
         }
 
+        static void Band(Transform parent, string name, Vector2 anchor, float height, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, anchor.y);
+            rt.anchorMax = new Vector2(1f, anchor.y);
+            rt.pivot = new Vector2(0.5f, anchor.y);
+            rt.sizeDelta = new Vector2(0f, height);
+            rt.anchoredPosition = Vector2.zero;
+            var img = go.GetComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+        }
+
+        static Transform Card(Transform parent, string name, Vector2 pos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pos;
+            var img = go.GetComponent<Image>();
+            img.sprite = panelSprite;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 0.2f;
+            img.color = color;
+            img.raycastTarget = false;
+            var edge = new GameObject("Edge", typeof(RectTransform), typeof(Image));
+            edge.transform.SetParent(go.transform, false);
+            var ert = edge.GetComponent<RectTransform>();
+            ert.anchorMin = new Vector2(0f, 1f);
+            ert.anchorMax = new Vector2(1f, 1f);
+            ert.pivot = new Vector2(0.5f, 1f);
+            ert.sizeDelta = new Vector2(-48f, 4f);
+            ert.anchoredPosition = new Vector2(0f, -6f);
+            var eimg = edge.GetComponent<Image>();
+            eimg.color = new Color(0.6f, 0.8f, 1f, 0f);
+            eimg.raycastTarget = false;
+            return go.transform;
+        }
+
+        static void Anchor(Transform t, Vector2 anchor, Vector2 pos, Vector2? pivot = null)
+        {
+            var rt = (RectTransform)t;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = pivot ?? anchor;
+            rt.anchoredPosition = pos;
+        }
+
+        static Transform Img(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            if (parent is RectTransform prt && prt.pivot.x == 0f && name != "Fill" && !name.StartsWith("Ribbon") && name != "Core")
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+            }
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pos;
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return go.transform;
+        }
+
+        static void LeftText(TextMeshProUGUI t, float x, float width)
+        {
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.sizeDelta = new Vector2(width, 80f);
+            rt.anchoredPosition = new Vector2(x, 0f);
+            t.alignment = TextAlignmentOptions.Left;
+        }
+
         static TextMeshProUGUI Text(Transform parent, string name, string text, float size, Vector2 pos, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
+            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
             t.text = text;
             go.AddComponent<AyazLocText>().source = text;
             t.fontSize = size;
@@ -287,15 +428,159 @@ namespace AyazAta.EditorTools
 
         static Button ButtonUI(Transform parent, string name, string label, Vector2 pos)
         {
+            return ButtonUI(parent, name, label, pos, new Vector2(420f, 110f), ButtonBlue, Color.white, 48);
+        }
+
+        static Button ButtonUI(Transform parent, string name, string label, Vector2 pos, Vector2 size, Color color, Color textColor, float fontSize)
+        {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(420f, 110f);
+            rt.sizeDelta = size;
             rt.anchoredPosition = pos;
-            go.GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.85f);
-            var t = Text(go.transform, "Label", label, 48, Vector2.zero, Color.white);
+            var img = go.GetComponent<Image>();
+            img.sprite = buttonSprite;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 0.2f;
+            img.color = color;
+            var btn = go.GetComponent<Button>();
+            var cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(0.9f, 0.95f, 1f);
+            cb.selectedColor = Color.white;
+            cb.pressedColor = new Color(0.75f, 0.75f, 0.8f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.08f;
+            btn.colors = cb;
+            var t = Text(go.transform, "Label", label, fontSize, new Vector2(0f, 4f), textColor);
+            t.fontStyle = FontStyles.Bold;
             Stretch(t.rectTransform);
-            return go.GetComponent<Button>();
+            go.AddComponent<AyazUIButton>();
+            return btn;
+        }
+
+        static Sprite PixelUISprite(string path, bool panel)
+        {
+            if (!File.Exists(path))
+            {
+                const int n = 16;
+                var tex = new Texture2D(n, n);
+                var px = new Color[n * n];
+                Color outline = new Color(0.08f, 0.09f, 0.16f, 1f);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        bool corner = (x == 0 || x == n - 1) && (y == 0 || y == n - 1);
+                        bool edge = x == 0 || y == 0 || x == n - 1 || y == n - 1;
+                        Color c;
+                        if (corner) c = Color.clear;
+                        else if (edge) c = outline;
+                        else if (panel)
+                        {
+                            bool inner = x == 1 || x == n - 2 || y == 1 || y == n - 2;
+                            bool frost = y == n - 2 || x == 1;
+                            c = inner ? (frost ? new Color(0.85f, 0.95f, 1f) : new Color(0.55f, 0.6f, 0.75f)) : new Color(0.82f, 0.82f, 0.82f);
+                        }
+                        else
+                        {
+                            if (y <= 2) c = new Color(0.55f, 0.55f, 0.6f);
+                            else if (y >= n - 3) c = Color.white;
+                            else if (x == 1 || x == n - 2) c = new Color(0.9f, 0.9f, 0.92f);
+                            else c = new Color(0.8f, 0.8f, 0.82f);
+                            if ((x == 1 || x == n - 2) && (y == 1 || y == n - 2)) c = outline;
+                        }
+                        px[y * n + x] = c;
+                    }
+                tex.SetPixels(px);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100f;
+                importer.spriteBorder = new Vector4(5f, 5f, 5f, 5f);
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static Material CreateTextMaterial()
+        {
+            const string path = ArtDir + "/UIText.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null)
+                return mat;
+            var font = TMP_Settings.defaultFontAsset;
+            if (font == null || font.material == null)
+                return null;
+            mat = new Material(font.material);
+            mat.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.16f);
+            mat.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0.03f, 0.05f, 0.14f, 1f));
+            mat.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            mat.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0.05f, 0.55f));
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.4f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.3f);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        static Material CreateFlashMaterial()
+        {
+            const string path = ArtDir + "/HitFlash.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null)
+                return mat;
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Shaders/HitFlash.shadergraph");
+            if (shader == null)
+                return spriteMaterial;
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        static AyazFX BuildFX(Camera cam)
+        {
+            var fx = new GameObject("FX").AddComponent<AyazFX>();
+            fx.particleMaterial = particleMaterial;
+
+            const string path = Root + "/Settings/AyazPost.asset";
+            EnsureFolder(Root + "/Settings");
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+                var bloom = profile.Add<Bloom>(true);
+                bloom.threshold.Override(0.95f);
+                bloom.intensity.Override(0.45f);
+                bloom.scatter.Override(0.6f);
+                bloom.highQualityFiltering.Override(false);
+                var vignette = profile.Add<Vignette>(true);
+                vignette.color.Override(new Color(0.01f, 0.02f, 0.08f));
+                vignette.intensity.Override(0.3f);
+                vignette.smoothness.Override(0.45f);
+                foreach (var c in profile.components)
+                {
+                    c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                    AssetDatabase.AddObjectToAsset(c, profile);
+                }
+                EditorUtility.SetDirty(profile);
+            }
+            var volume = new GameObject("PostFX").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            fx.postVolume = volume;
+            fx.postCamera = cam;
+            return fx;
         }
 
         static void Stretch(RectTransform rt)
@@ -371,7 +656,7 @@ namespace AyazAta.EditorTools
 
         static AyazLevel BuildSquare(float ox)
         {
-            var level = LevelRoot("Level4_Square", ox, "NEW YEAR SQUARE", "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", 120f);
+            var level = LevelRoot("Level4_Square", ox, "NEW YEAR SQUARE", "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", 140f);
             var t = level.transform;
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 
@@ -428,7 +713,7 @@ namespace AyazAta.EditorTools
             body.transform.localScale = new Vector3(k, k, 1f);
             var bodySr = body.AddComponent<SpriteRenderer>();
             bodySr.sprite = snowmanSprite;
-            if (spriteMaterial != null) bodySr.sharedMaterial = spriteMaterial;
+            if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
             bodySr.color = new Color(0.78f, 0.66f, 1f);
             bodySr.sortingOrder = 7;
 
@@ -606,40 +891,49 @@ namespace AyazAta.EditorTools
             col.size = new Vector2(1f, 1.7f);
             col.offset = new Vector2(0f, 0.85f);
 
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(go.transform, false);
+
             var body = new GameObject("Body");
-            body.transform.SetParent(go.transform, false);
+            body.transform.SetParent(visual, false);
             float k = 1.8f / snowmanSprite.bounds.size.y;
             body.transform.localScale = new Vector3(k, k, 1f);
             var bodySr = body.AddComponent<SpriteRenderer>();
             bodySr.sprite = snowmanSprite;
-            if (spriteMaterial != null) bodySr.sharedMaterial = spriteMaterial;
+            if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
             bodySr.color = spiky ? new Color(0.7f, 0.85f, 1f) : Color.white;
             bodySr.sortingOrder = 7;
 
-            var brow = Part(go.transform, "Brow", new Vector2(0.1f, 1.62f), new Vector2(0.3f, 0.06f), new Color(0.15f, 0.15f, 0.2f), 8);
+            var brow = Part(visual, "Brow", new Vector2(0.1f, 1.62f), new Vector2(0.3f, 0.06f), new Color(0.15f, 0.15f, 0.2f), 8);
             brow.localRotation = Quaternion.Euler(0f, 0f, -20f);
 
             if (spiky)
             {
                 var crown = new GameObject("IceCrown");
-                crown.transform.SetParent(go.transform, false);
+                crown.transform.SetParent(visual, false);
                 crown.transform.localPosition = new Vector2(0f, 1.6f);
                 float c = 0.8f / crystalSprite.bounds.size.x;
                 crown.transform.localScale = new Vector3(c, c, 1f);
                 var crownSr = crown.AddComponent<SpriteRenderer>();
                 crownSr.sprite = crystalSprite;
-                if (spriteMaterial != null) crownSr.sharedMaterial = spriteMaterial;
+                if (flashMaterial != null) crownSr.sharedMaterial = flashMaterial;
                 crownSr.sortingOrder = 8;
             }
 
+            Transform heldBall = null;
             if (thrower)
             {
-                Part(go.transform, "Bucket", new Vector2(0f, 1.85f), new Vector2(0.55f, 0.35f), new Color(0.85f, 0.2f, 0.2f), 8);
-                Part(go.transform, "BucketRim", new Vector2(0f, 1.68f), new Vector2(0.7f, 0.08f), new Color(0.6f, 0.12f, 0.12f), 8);
-                SpriteObjLocal(go.transform, "HeldBall", circle, new Vector2(0.55f, 1.15f), new Vector2(0.4f, 0.4f), new Color(0.85f, 0.93f, 1f), 9);
+                Part(visual, "Bucket", new Vector2(0f, 1.85f), new Vector2(0.55f, 0.35f), new Color(0.85f, 0.2f, 0.2f), 8);
+                Part(visual, "BucketRim", new Vector2(0f, 1.68f), new Vector2(0.7f, 0.08f), new Color(0.6f, 0.12f, 0.12f), 8);
+                heldBall = SpriteObjLocal(visual, "HeldBall", circle, new Vector2(0.55f, 1.15f), new Vector2(0.4f, 0.4f), new Color(0.85f, 0.93f, 1f), 9);
             }
 
+            foreach (var r in visual.GetComponentsInChildren<SpriteRenderer>())
+                if (flashMaterial != null) r.sharedMaterial = flashMaterial;
+
             var s = go.AddComponent<AyazSnowman>();
+            s.visual = visual;
+            s.heldBall = heldBall;
             s.patrolDistance = patrol;
             s.spiky = spiky;
             if (spiky) s.speed = 1.2f;
@@ -823,6 +1117,7 @@ namespace AyazAta.EditorTools
             a.checkpoint = Clip("Checkpoint.ogg");
             a.noSnow = Clip("NoSnow.ogg");
             a.tick = Clip("Tick.ogg");
+            a.windUp = a.tick;
             a.win = Clip("Win.wav", true);
             a.lose = Clip("Lose.ogg");
         }
@@ -991,7 +1286,7 @@ namespace AyazAta.EditorTools
 
         static AyazLevel BuildAstana(float ox)
         {
-            var level = LevelRoot("Level3_Astana", ox, "ASTANA", "THE CAPITAL. MINUS 40 AND ONE LAST SHANYRAK", 160f);
+            var level = LevelRoot("Level3_Astana", ox, "ASTANA", "THE CAPITAL. MINUS 40 AND ONE LAST SHANYRAK", 170f);
             var t = level.transform;
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 

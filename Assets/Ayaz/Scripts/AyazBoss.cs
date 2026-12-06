@@ -8,8 +8,8 @@ namespace AyazAta
         public int maxHealth = 6;
         public float speed = 2.2f;
         public float minX = 6f, maxX = 24f;
-        public float attackInterval = 2.6f;
-        public float windUp = 0.6f;
+        public float attackInterval = 2.9f;
+        public float windUp = 0.75f;
         public float hopInterval = 4.5f;
         public float stompBounce = 12f;
         public SpriteRenderer[] bodies;
@@ -176,6 +176,9 @@ namespace AyazAta
             AyazAudio.Play(AyazAudio.Instance?.hit);
             var cam = FindFirstObjectByType<AyazCamera>();
             if (cam != null) cam.Shake(0.2f, 0.25f);
+            AyazFX.Flash(bodies);
+            AyazFX.SnowmanBreak(box.bounds.center);
+            AyazFX.HitStop(AyazFX.Instance != null ? AyazFX.Instance.hitStopHurt : 0.07f);
             if (Defeated)
             {
                 AyazEnemySnowball.ClearAll();

@@ -32,6 +32,7 @@ namespace AyazAta
             float age = Time.time - bornAt;
             if (age >= lifetime)
             {
+                AyazFX.Melt(transform.position);
                 Destroy(gameObject);
                 return;
             }

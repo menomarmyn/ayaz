@@ -23,6 +23,7 @@ namespace AyazAta
         public AudioClip checkpoint;
         public AudioClip noSnow;
         public AudioClip tick;
+        public AudioClip windUp;
         public AudioClip win;
         public AudioClip lose;
         [Range(0f, 1f)] public float sfxVolume = 0.8f;
