@@ -90,6 +90,13 @@ namespace AyazAta
             Play(won ? Instance.win : Instance.lose);
         }
 
+        public static void SetWind(float multiplier)
+        {
+            if (Instance == null || Instance.windSource == null)
+                return;
+            Instance.windSource.volume = Mathf.Clamp01(Instance.windVolume * multiplier);
+        }
+
         public static void ResetMusic()
         {
             if (Instance == null)

@@ -12,9 +12,9 @@ namespace AyazAta
 
         [Header("Метатель")]
         public bool thrower;
-        public float throwInterval = 2.2f;
+        public float throwInterval = 1.3f;
         public float throwRange = 11f;
-        public float windUp = 0.45f;
+        public float windUp = 0.35f;
         public Sprite ballSprite;
         public Material ballMaterial;
         public SpriteRenderer body;

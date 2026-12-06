@@ -144,7 +144,7 @@ namespace AyazAta
             UpdateSnow();
             warnText.gameObject.SetActive(Time.time < warnUntil);
             if (timeLeft <= 0f)
-                Lose("MIDNIGHT!\nNEW YEAR DID NOT COME TO " + Level.title);
+                Lose(AyazLoc.F("MIDNIGHT!\nNEW YEAR DID NOT COME TO {0}", L(Level.title)));
         }
 
         void ShowMenu()
@@ -259,9 +259,9 @@ namespace AyazAta
             hudPanel.SetActive(true);
             UpdateClock();
 
-            string city = (current + 1) + "/" + levels.Length + "  " + Level.title;
+            string city = (current + 1) + "/" + levels.Length + "  " + L(Level.title);
             if (!string.IsNullOrEmpty(Level.subtitle))
-                city += "\n<size=60%>" + Level.subtitle + "</size>";
+                city += "\n<size=60%>" + L(Level.subtitle) + "</size>";
             cityText.text = city;
             cityText.gameObject.SetActive(true);
             cityUntil = Time.time + 3f;
@@ -326,7 +326,7 @@ namespace AyazAta
                 AyazAudio.Play(AyazAudio.Instance?.checkpoint);
             cp.SetLit(true);
             respawnPos = cp.RespawnPoint;
-            ShowWarn("CHECKPOINT!", Color.white);
+            ShowWarn(L("CHECKPOINT!"), Color.white);
         }
 
         public void Win()
@@ -336,7 +336,7 @@ namespace AyazAta
 
             if (!RequiredDone)
             {
-                ShowWarn(BossAlive ? "DEFEAT ZHALMAUYZ KEMPIR FIRST!" : "COLLECT ALL GIFTS FIRST!", new Color(1f, 0.45f, 0.45f));
+                ShowWarn(L(BossAlive ? "DEFEAT ZHALMAUYZ KEMPIR FIRST!" : "COLLECT ALL GIFTS FIRST!"), new Color(1f, 0.45f, 0.45f));
                 return;
             }
 
@@ -350,14 +350,14 @@ namespace AyazAta
             totalScore += levelScore;
             totalStars += stars;
 
-            string levelLine = "STARS " + stars + "/3     SCORE +" + levelScore + "  (" + seconds + " SEC LEFT)";
+            string levelLine = AyazLoc.F("STARS {0}/3     SCORE +{1}  ({2} SEC LEFT)", stars, levelScore, seconds);
             AyazAudio.PlayFinal(true);
 
             if (!IsLastLevel)
             {
-                string text = Level.title + " IS READY FOR NEW YEAR!\n\n" + levelLine
-                            + "\n\nNEXT CITY: " + levels[current + 1].title;
-                Finish(GameState.LevelDone, text, new Color(0.55f, 1f, 0.6f), "NEXT CITY");
+                string text = AyazLoc.F("{0} IS READY FOR NEW YEAR!", L(Level.title)) + "\n\n" + levelLine
+                            + "\n\n" + AyazLoc.F("NEXT CITY: {0}", L(levels[current + 1].title));
+                Finish(GameState.LevelDone, text, new Color(0.55f, 1f, 0.6f), L("NEXT CITY"));
                 return;
             }
 
@@ -373,11 +373,10 @@ namespace AyazAta
                 PlayerPrefs.Save();
             }
 
-            string final = "HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES\n\n" + levelLine
-                         + "\n\nTOTAL STARS " + totalStars + "/" + (levels.Length * 3)
-                         + "     TOTAL SCORE " + totalScore
-                         + (record ? "\nNEW RECORD!" : "\nBEST " + best);
-            Finish(GameState.Won, final, new Color(0.55f, 1f, 0.6f), "PLAY AGAIN");
+            string final = L("HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES") + "\n\n" + levelLine
+                         + "\n\n" + AyazLoc.F("TOTAL STARS {0}/{1}     TOTAL SCORE {2}", totalStars, levels.Length * 3, totalScore)
+                         + "\n" + (record ? L("NEW RECORD!") : AyazLoc.F("BEST {0}", best));
+            Finish(GameState.Won, final, new Color(0.55f, 1f, 0.6f), L("PLAY AGAIN"));
         }
 
         public void Lose(string reason)
@@ -388,25 +387,32 @@ namespace AyazAta
 
             totalScore = scoreAtLevelStart;
             totalStars = starsAtLevelStart;
-            Finish(GameState.Lost, reason, new Color(1f, 0.45f, 0.45f), "TRY AGAIN");
+            Finish(GameState.Lost, reason, new Color(1f, 0.45f, 0.45f), L("TRY AGAIN"));
+        }
+
+        static string L(string en) => AyazLoc.T(en);
+
+        public void SetLanguage(int index)
+        {
+            AyazLoc.Lang = index;
         }
 
         void Penalty(float seconds, string prefix)
         {
             timeLeft -= seconds;
-            ShowWarn(prefix + Mathf.RoundToInt(seconds) + " SEC", new Color(1f, 0.45f, 0.45f));
+            ShowWarn(L(prefix) + Mathf.RoundToInt(seconds) + L(" SEC"), new Color(1f, 0.45f, 0.45f));
         }
 
         public void ShowWarn(string text)
         {
-            ShowWarn(text, new Color(1f, 0.45f, 0.45f));
+            ShowWarn(L(text), new Color(1f, 0.45f, 0.45f));
         }
 
         void UpdateSnow()
         {
             int have = Mathf.FloorToInt(player.Snow);
             int max = Mathf.RoundToInt(player.maxSnow);
-            snowText.text = "SNOW " + new string('#', have) + new string('.', Mathf.Max(0, max - have));
+            snowText.text = L("SNOW ") + new string('#', have) + new string('.', Mathf.Max(0, max - have));
             snowText.color = have > 0 ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.45f, 0.45f);
         }
 
@@ -441,18 +447,18 @@ namespace AyazAta
         {
             UpdateGifts();
             if (Level.boss != null && Level.boss.Defeated)
-                ShowWarn("ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", new Color(0.55f, 1f, 0.6f));
+                ShowWarn(L("ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!"), new Color(0.55f, 1f, 0.6f));
         }
 
         void UpdateGifts()
         {
-            string text = "GIFTS " + RequiredCollected + "/" + requiredTotal;
+            string text = L("GIFTS ") + RequiredCollected + "/" + requiredTotal;
             if (bonusTotal > 0)
-                text += "   BONUS " + BonusCollected + "/" + bonusTotal;
+                text += L("   BONUS ") + BonusCollected + "/" + bonusTotal;
             if (Level.boss != null)
                 text = Level.boss.Defeated
-                    ? "KEMPIR DEFEATED!  " + text
-                    : "KEMPIR " + new string('#', Level.boss.Health) + new string('-', Level.boss.maxHealth - Level.boss.Health) + "  " + text;
+                    ? L("KEMPIR DEFEATED!  ") + text
+                    : L("KEMPIR ") + new string('#', Level.boss.Health) + new string('-', Level.boss.maxHealth - Level.boss.Health) + "  " + text;
             giftText.text = text;
             giftText.color = RequiredDone ? new Color(0.55f, 1f, 0.6f) : Color.white;
             Level.goal.SetOpen(RequiredDone);

@@ -112,7 +112,7 @@ namespace AyazAta
         {
             if (Time.time >= stunUntil)
             {
-                float target = moveInput * moveSpeed;
+                float target = moveInput * moveSpeed + WindPush();
                 float vx = onIce
                     ? Mathf.MoveTowards(rb.linearVelocity.x, target, iceAcceleration * Time.fixedDeltaTime)
                     : target;
@@ -128,6 +128,25 @@ namespace AyazAta
             var s = transform.localScale;
             s.x = Mathf.Abs(s.x) * facing;
             transform.localScale = s;
+        }
+
+        static readonly RaycastHit2D[] windHits = new RaycastHit2D[8];
+
+        float WindPush()
+        {
+            float wind = AyazBuran.Wind;
+            if (wind == 0f)
+                return 0f;
+            Bounds b = body.bounds;
+            Vector2 origin = new Vector2(b.center.x, b.min.y + 0.4f);
+            int n = Physics2D.RaycastNonAlloc(origin, new Vector2(-Mathf.Sign(wind), 0f), windHits, 3f);
+            for (int k = 0; k < n; k++)
+            {
+                var c = windHits[k].collider;
+                if (c != null && !c.isTrigger && c != body && c.attachedRigidbody != rb)
+                    return 0f;
+            }
+            return wind;
         }
 
         static readonly Collider2D[] groundHits = new Collider2D[8];

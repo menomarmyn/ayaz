@@ -141,10 +141,18 @@ namespace AyazAta.EditorTools
             es.AddComponent<InputSystemUIInputModule>();
 
             var start = Panel(canvasGo.transform, "StartPanel", new Color(0f, 0f, 0.05f, 0.85f));
-            Text(start, "Title", "AYAZ ATA", 120, new Vector2(0f, 220f), new Color(0.75f, 0.9f, 1f));
-            Text(start, "Hint", "ALMATY - KARAGANDA - ASTANA\nIN EVERY CITY: COLLECT THE GIFTS AND REACH THE SHANYRAK BEFORE 00:00\n\nA/D - RUN    SPACE - JUMP\nE - BUILD SNOW BLOCK (MELTS!)    X - ROLL SNOWBALL    ESC - PAUSE\nRUN ON SNOW TO GET MORE SNOW.  ICE IS SLIPPERY!", 36, new Vector2(0f, 10f), Color.white);
+            Text(start, "Title", "AYAZ ATA", 120, new Vector2(0f, 290f), new Color(0.75f, 0.9f, 1f));
+            Text(start, "Hint", AyazLoc.StartHint, 36, new Vector2(0f, 20f), Color.white);
             var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, -170f));
             UnityEventTools.AddPersistentListener(play.onClick, game.StartGame);
+            Text(start, "Subtitle", "SAVE THE NEW YEAR", 48, new Vector2(0f, 190f), new Color(1f, 0.9f, 0.55f));
+            string[] langs = { "EN", "RU", "KZ" };
+            for (int i = 0; i < langs.Length; i++)
+            {
+                var lb = ButtonUI(start, "Lang_" + langs[i], langs[i], new Vector2(-190f + 190f * i, -320f));
+                lb.GetComponent<RectTransform>().sizeDelta = new Vector2(160f, 80f);
+                UnityEventTools.AddIntPersistentListener(lb.onClick, game.SetLanguage, i);
+            }
 
             var hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(canvasGo.transform, false);
@@ -208,6 +216,9 @@ namespace AyazAta.EditorTools
             touch.SetActive(false);
             game.touchPanel = touch;
 
+            foreach (var dynamicText in new[] { clock, giftText, snowText, warnText, resultText, again.GetComponentInChildren<TextMeshProUGUI>(), cityText })
+                Object.DestroyImmediate(dynamicText.GetComponent<AyazLocText>());
+
             game.startPanel = start.gameObject;
             game.hudPanel = hud;
             game.resultPanel = result.gameObject;
@@ -252,6 +263,7 @@ namespace AyazAta.EditorTools
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
+            go.AddComponent<AyazLocText>().source = text;
             t.fontSize = size;
             t.color = color;
             t.alignment = TextAlignmentOptions.Center;
@@ -283,7 +295,7 @@ namespace AyazAta.EditorTools
             rt.offsetMax = Vector2.zero;
         }
 
-        static void Ground(Transform parent, float fromX, float toX, float topY = 0f)
+        static void Ground(Transform parent, float fromX, float toX, float topY = 0f, bool icy = false)
         {
             float width = toX - fromX;
             float height = topY + 4f;
@@ -292,20 +304,26 @@ namespace AyazAta.EditorTools
             go.transform.localPosition = new Vector2(fromX + width / 2f, (topY - 4f) / 2f);
             var col = go.AddComponent<BoxCollider2D>();
             col.size = new Vector2(width, height);
-            go.AddComponent<AyazSurface>().icy = false;
+            go.AddComponent<AyazSurface>().icy = icy;
 
             float left = -width / 2f, right = width / 2f;
             float middle = width - 2f;
             float top = height / 2f - 0.5f;
-            Tiled(go.transform, tileTopLeft, new Vector2(left + 0.5f, top), new Vector2(1f, 1f));
-            Tiled(go.transform, tileTop, new Vector2(0f, top), new Vector2(middle, 1f));
-            Tiled(go.transform, tileTopRight, new Vector2(right - 0.5f, top), new Vector2(1f, 1f));
+            Color topColor = icy ? new Color(0.45f, 0.8f, 1f) : Color.white;
+            Tiled(go.transform, tileTopLeft, new Vector2(left + 0.5f, top), new Vector2(1f, 1f)).color = topColor;
+            Tiled(go.transform, tileTop, new Vector2(0f, top), new Vector2(middle, 1f)).color = topColor;
+            Tiled(go.transform, tileTopRight, new Vector2(right - 0.5f, top), new Vector2(1f, 1f)).color = topColor;
+            if (icy)
+            {
+                var sheet = SpriteObjLocal(go.transform, "IceSheet", square, new Vector2(0f, height / 2f - 0.08f), new Vector2(width, 0.16f), new Color(0.75f, 0.95f, 1f, 0.9f), 2);
+                sheet.name = "IceSheet";
+            }
             Tiled(go.transform, tileLeft, new Vector2(left + 0.5f, -0.5f), new Vector2(1f, height - 1f));
             Tiled(go.transform, tileMiddle, new Vector2(0f, -0.5f), new Vector2(middle, height - 1f));
             Tiled(go.transform, tileRight, new Vector2(right - 0.5f, -0.5f), new Vector2(1f, height - 1f));
         }
 
-        static void Tiled(Transform parent, Sprite sprite, Vector2 localPos, Vector2 size)
+        static SpriteRenderer Tiled(Transform parent, Sprite sprite, Vector2 localPos, Vector2 size)
         {
             var go = new GameObject("Tile");
             go.transform.SetParent(parent, false);
@@ -315,6 +333,7 @@ namespace AyazAta.EditorTools
             if (spriteMaterial != null) sr.sharedMaterial = spriteMaterial;
             sr.drawMode = SpriteDrawMode.Tiled;
             sr.size = size;
+            return sr;
         }
 
         static void IcePlatform(Transform parent, Vector2 center, Vector2 size, Color color)
@@ -346,7 +365,11 @@ namespace AyazAta.EditorTools
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 
             Ground(t, -14f, -10f, 8f);
-            Ground(t, -10f, 34f);
+            Ground(t, -10f, 2f);
+            Ground(t, 2f, 14f, 0f, true);
+            Ground(t, 14f, 19f);
+            Ground(t, 19f, 29f, 0f, true);
+            Ground(t, 29f, 34f);
             Ground(t, 34f, 38f, 8f);
             IcePlatform(t, new Vector2(8f, 3f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(21f, 3f), new Vector2(3f, 0.5f), ice);
@@ -370,6 +393,7 @@ namespace AyazAta.EditorTools
             level.checkpoints = new AyazCheckpoint[0];
             level.snowmen = new AyazSnowman[0];
             level.boss = Boss(t, new Vector2(18f, 0f));
+            level.gameObject.AddComponent<AyazBuran>();
             KillZone(t);
 
             BuildSky(t, 4f);
@@ -477,6 +501,7 @@ namespace AyazAta.EditorTools
             go.transform.localPosition = pos;
             var t = go.AddComponent<TextMeshPro>();
             t.text = text;
+            go.AddComponent<AyazLocText>().source = text;
             t.fontSize = 4f;
             t.color = new Color(0.75f, 0.9f, 1f, 0.9f);
             t.alignment = TextAlignmentOptions.Center;
@@ -850,7 +875,8 @@ namespace AyazAta.EditorTools
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 
             Ground(t, -10f, 14f);
-            Ground(t, 17f, 38f);
+            Ground(t, 17f, 31f);
+            Ground(t, 31f, 38f, 0f, true);
             Ground(t, 38f, 44f, 5.5f);
             Ground(t, 44f, 58f);
             Ground(t, 66f, 86f);
@@ -898,14 +924,18 @@ namespace AyazAta.EditorTools
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 
             Ground(t, -10f, 10f);
-            Ground(t, 14f, 26f);
+            Ground(t, 14f, 20f);
+            Ground(t, 20f, 26f, 0f, true);
             Ground(t, 34f, 44f);
             Ground(t, 44f, 48f, 5f);
-            Ground(t, 48f, 60f, 2f);
-            Ground(t, 64f, 80f);
+            Ground(t, 48f, 52f, 2f);
+            Ground(t, 52f, 60f, 2f, true);
+            Ground(t, 64f, 71f, 0f, true);
+            Ground(t, 71f, 80f);
             Ground(t, 88f, 96f);
             Ground(t, 96f, 99f, 4.5f);
-            Ground(t, 99f, 114f);
+            Ground(t, 99f, 105f, 0f, true);
+            Ground(t, 105f, 114f);
             IcePlatform(t, new Vector2(20f, 2.5f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(68f, 2.5f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(72f, 4.5f), new Vector2(3f, 0.5f), ice);
@@ -955,12 +985,17 @@ namespace AyazAta.EditorTools
             Color ice = new Color(0.6f, 0.8f, 0.95f);
 
             Ground(t, -10f, 12f);
-            Ground(t, 16f, 30f);
+            Ground(t, 16f, 22f);
+            Ground(t, 22f, 30f, 0f, true);
             Ground(t, 42f, 50f);
             Ground(t, 50f, 53f, 5.5f);
-            Ground(t, 53f, 64f, 3f);
-            Ground(t, 72f, 96f);
-            Ground(t, 100f, 118f);
+            Ground(t, 53f, 57f, 3f);
+            Ground(t, 57f, 64f, 3f, true);
+            Ground(t, 72f, 80f);
+            Ground(t, 80f, 90f, 0f, true);
+            Ground(t, 90f, 96f);
+            Ground(t, 100f, 109f, 0f, true);
+            Ground(t, 109f, 118f);
             IcePlatform(t, new Vector2(19f, 2.5f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(24f, 4f), new Vector2(3f, 0.5f), ice);
             IcePlatform(t, new Vector2(36f, -0.25f), new Vector2(4f, 0.5f), ice);
