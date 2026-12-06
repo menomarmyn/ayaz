@@ -349,8 +349,10 @@ namespace AyazAta.EditorTools
             IntroSprite(arts[0], "Tree", treeSprite, new Vector2(0f, -60f), new Vector2(260f, 360f), Color.white);
             IntroSprite(arts[1], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), new Color(0.12f, 0.05f, 0.18f));
             IntroSprite(arts[1], "Moon", circle, new Vector2(330f, 120f), new Vector2(260f, 260f), new Color(1f, 0.95f, 0.75f));
-            IntroSprite(arts[1], "Kempir", snowmanSprite, new Vector2(-120f, -40f), new Vector2(300f, 420f), new Color(0.55f, 0.35f, 0.75f));
-            IntroSprite(arts[1], "Hat", triangle, new Vector2(-110f, 210f), new Vector2(170f, 200f), new Color(0.22f, 0.08f, 0.32f));
+            IntroSprite(arts[1], "EarL", circle, new Vector2(-210f, 170f), new Vector2(130f, 130f), new Color(0.55f, 0.55f, 0.62f));
+            IntroSprite(arts[1], "EarR", circle, new Vector2(-30f, 170f), new Vector2(130f, 130f), new Color(0.55f, 0.55f, 0.62f));
+            IntroSprite(arts[1], "RatKing", snowmanSprite, new Vector2(-120f, -40f), new Vector2(300f, 420f), new Color(0.68f, 0.68f, 0.74f));
+            IntroSprite(arts[1], "Crown", triangle, new Vector2(-110f, 200f), new Vector2(150f, 110f), new Color(1f, 0.82f, 0.2f));
             IntroSprite(arts[1], "Eye", square, new Vector2(-100f, 120f), new Vector2(26f, 26f), new Color(1f, 0.15f, 0.15f));
             for (int i = 0; i < 3; i++)
                 IntroSprite(arts[1], "Gift", square, new Vector2(140f + i * 80f, -200f + (i % 2) * 40f), new Vector2(70f, 70f), i == 1 ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.2f, 0.25f));

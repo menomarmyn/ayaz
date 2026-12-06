@@ -51,6 +51,9 @@ namespace AyazAta
             { "KEMPIR ", "RAT KING " },
             { "HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES", "HAPPY NEW YEAR!\nTHE NUTCRACKER SAVED NEW YEAR IN ALL CITIES" },
             { "ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", "THE RAT KING IS DEFEATED! RUN TO THE SHANYRAK!" },
+            { "DECEMBER 31. ALL OF KAZAKHSTAN IS WAITING FOR NEW YEAR. CHILDREN IN ALMATY, KARAGANDA AND ASTANA ARE WAITING FOR AYAZ ATA.", "DECEMBER 31. ALL OF KAZAKHSTAN IS WAITING FOR NEW YEAR. GIFTS LIE UNDER THE TREES IN ALMATY, KARAGANDA AND ASTANA." },
+            { "BUT EVIL ZHALMAUYZ KEMPIR HATES THE HOLIDAY! SHE STOLE THE GIFTS AND SENT A BURAN TO THE CITIES.", "BUT THE EVIL RAT KING HATES THE HOLIDAY! HE STOLE THE GIFTS AND SENT A BURAN TO THE CITIES." },
+            { "TWO MINUTES TO MIDNIGHT. AYAZ ATA, ONLY YOU CAN SAVE NEW YEAR!", "TWO MINUTES TO MIDNIGHT. NUTCRACKER, ONLY YOU CAN SAVE NEW YEAR!" },
         };
 
         public static string F(string en, params object[] args) => string.Format(T(en), args);
@@ -68,9 +71,9 @@ namespace AyazAta
             { "STORY", new[] { "ИСТОРИЯ", "ХИКАЯ" } },
             { "SKIP", new[] { "ПРОПУСТИТЬ", "ӨТКІЗУ" } },
             { "CLICK / SPACE - NEXT", new[] { "КЛИК / ПРОБЕЛ - ДАЛЬШЕ", "БАСУ / БОС ОРЫН - ӘРІ ҚАРАЙ" } },
-            { "DECEMBER 31. ALL OF KAZAKHSTAN IS WAITING FOR NEW YEAR. CHILDREN IN ALMATY, KARAGANDA AND ASTANA ARE WAITING FOR AYAZ ATA.", new[] { "31 ДЕКАБРЯ. ВЕСЬ КАЗАХСТАН ЖДЁТ НОВЫЙ ГОД. ДЕТИ В АЛМАТЫ, КАРАГАНДЕ И АСТАНЕ ЖДУТ АЯЗ АТУ.", "31 ЖЕЛТОҚСАН. БҮКІЛ ҚАЗАҚСТАН ЖАҢА ЖЫЛДЫ КҮТУДЕ. АЛМАТЫ, ҚАРАҒАНДЫ МЕН АСТАНАДАҒЫ БАЛАЛАР АЯЗ АТАНЫ КҮТІП ОТЫР." } },
-            { "BUT EVIL ZHALMAUYZ KEMPIR HATES THE HOLIDAY! SHE STOLE THE GIFTS AND SENT A BURAN TO THE CITIES.", new[] { "НО ЗЛАЯ ЖАЛМАУЫЗ КЕМПИР НЕНАВИДИТ ПРАЗДНИК! ОНА УКРАЛА ПОДАРКИ И НАСЛАЛА НА ГОРОДА БУРАН.", "БІРАҚ ЗҰЛЫМ ЖАЛМАУЫЗ КЕМПІР МЕРЕКЕНІ ЖЕК КӨРЕДІ! ОЛ СЫЙЛЫҚТАРДЫ ҰРЛАП, ҚАЛАЛАРҒА БОРАН ЖІБЕРДІ." } },
-            { "TWO MINUTES TO MIDNIGHT. AYAZ ATA, ONLY YOU CAN SAVE NEW YEAR!", new[] { "ДО ПОЛУНОЧИ ДВЕ МИНУТЫ. АЯЗ АТА, ТОЛЬКО ТЫ МОЖЕШЬ СПАСТИ НОВЫЙ ГОД!", "ТҮН ЖАРЫМЫНА ЕКІ МИНУТ ҚАЛДЫ. АЯЗ АТА, ЖАҢА ЖЫЛДЫ ТЕК СЕН ҚҰТҚАРА АЛАСЫҢ!" } },
+            { "DECEMBER 31. ALL OF KAZAKHSTAN IS WAITING FOR NEW YEAR. CHILDREN IN ALMATY, KARAGANDA AND ASTANA ARE WAITING FOR AYAZ ATA.", new[] { "31 ДЕКАБРЯ. ВЕСЬ КАЗАХСТАН ЖДЁТ НОВЫЙ ГОД. ПОД ЁЛКАМИ В АЛМАТЫ, КАРАГАНДЕ И АСТАНЕ ЛЕЖАТ ПОДАРКИ.", "31 ЖЕЛТОҚСАН. БҮКІЛ ҚАЗАҚСТАН ЖАҢА ЖЫЛДЫ КҮТУДЕ. АЛМАТЫ, ҚАРАҒАНДЫ МЕН АСТАНАДАҒЫ ШЫРШАЛАР АСТЫНДА СЫЙЛЫҚТАР ЖАТЫР." } },
+            { "BUT EVIL ZHALMAUYZ KEMPIR HATES THE HOLIDAY! SHE STOLE THE GIFTS AND SENT A BURAN TO THE CITIES.", new[] { "НО ЗЛОЙ КРЫСИНЫЙ КОРОЛЬ НЕНАВИДИТ ПРАЗДНИК! ОН УКРАЛ ПОДАРКИ И НАСЛАЛ НА ГОРОДА БУРАН.", "БІРАҚ ЗҰЛЫМ ЕГЕУҚҰЙРЫҚ ПАТШАСЫ МЕРЕКЕНІ ЖЕК КӨРЕДІ! ОЛ СЫЙЛЫҚТАРДЫ ҰРЛАП, ҚАЛАЛАРҒА БОРАН ЖІБЕРДІ." } },
+            { "TWO MINUTES TO MIDNIGHT. AYAZ ATA, ONLY YOU CAN SAVE NEW YEAR!", new[] { "ДО ПОЛУНОЧИ ДВЕ МИНУТЫ. ЩЕЛКУНЧИК, ТОЛЬКО ТЫ МОЖЕШЬ СПАСТИ НОВЫЙ ГОД!", "ТҮН ЖАРЫМЫНА ЕКІ МИНУТ ҚАЛДЫ. ЩЕЛКУНЧИК, ЖАҢА ЖЫЛДЫ ТЕК СЕН ҚҰТҚАРА АЛАСЫҢ!" } },
             { "COLLECT THE GIFTS, BUILD SNOW BRIDGES AND REACH THE SHANYRAK BEFORE 00:00. ALGA!", new[] { "СОБЕРИ ПОДАРКИ, СТРОЙ СНЕЖНЫЕ МОСТЫ И УСПЕЙ К ШАНЫРАКУ ДО 00:00. АЛҒА!", "СЫЙЛЫҚТАРДЫ ЖИНА, ҚАР КӨПІРЛЕРІН САЛ ЖӘНЕ 00:00-ГЕ ДЕЙІН ШАҢЫРАҚҚА ҮЛГЕР. АЛҒА!" } },
             { "COLLECT THE GIFTS - BEAT MIDNIGHT", new[] { "СОБЕРИ ПОДАРКИ - УСПЕЙ ДО ПОЛУНОЧИ", "СЫЙЛЫҚТАРДЫ ЖИНА - ТҮН ЖАРЫМЫНА ДЕЙІН ҮЛГЕР" } },
             { "PLAY AGAIN", new[] { "ИГРАТЬ СНОВА", "ҚАЙТА ОЙНАУ" } },
