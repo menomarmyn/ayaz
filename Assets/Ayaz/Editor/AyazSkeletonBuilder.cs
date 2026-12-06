@@ -680,6 +680,17 @@ namespace AyazAta.EditorTools
             rt.offsetMax = Vector2.zero;
         }
 
+        static Color BulbColor(int i)
+        {
+            switch (((i % 4) + 4) % 4)
+            {
+                case 0: return new Color(1f, 0.25f, 0.3f);
+                case 1: return new Color(1f, 0.85f, 0.3f);
+                case 2: return new Color(0.3f, 1f, 0.45f);
+                default: return new Color(0.35f, 0.7f, 1f);
+            }
+        }
+
         static void Ground(Transform parent, float fromX, float toX, float topY = 0f, bool icy = false)
         {
             float width = toX - fromX;
@@ -835,6 +846,22 @@ namespace AyazAta.EditorTools
             sr.sprite = sprite;
             if (spriteMaterial != null) sr.sharedMaterial = spriteMaterial;
             sr.sortingOrder = 1;
+            if (sprite == treeSprite)
+            {
+                var deco = new GameObject("Ornaments");
+                deco.transform.SetParent(parent, false);
+                deco.transform.localPosition = feet;
+                deco.AddComponent<AyazGarland>().stepTime = 0.4f;
+                float hh = height;
+                for (int i = 0; i < 9; i++)
+                {
+                    float ty = hh * (0.22f + 0.07f * i);
+                    float spread = hh * 0.28f * (1f - (float)i / 10f);
+                    float tx = (i % 2 == 0 ? -1f : 1f) * spread * (0.3f + 0.6f * ((i * 37) % 10) / 10f);
+                    SpriteObj(deco.transform, "Bulb", circle, new Vector2(tx, ty), new Vector2(0.16f, 0.16f), BulbColor(i), 2);
+                }
+                SpriteObj(deco.transform, "Star", triangle, new Vector2(0f, hh * 0.98f), new Vector2(0.4f, 0.4f), new Color(1f, 0.85f, 0.3f), 2);
+            }
         }
 
         static AyazGoal Yurt(Transform parent, Vector2 feet)
@@ -1565,6 +1592,15 @@ namespace AyazAta.EditorTools
             for (float x = -20f; x <= 40f; x += R(1.2f, 2.2f))
                 SpriteObj(far, "Tower", square, new Vector2(x, 0f), new Vector2(R(0.8f, 1.6f), R(4f, 9f)), farColor, -40);
 
+            var aurora = Layer(level, "Aurora", 0.9f, 0.95f);
+            aurora.gameObject.AddComponent<AyazGarland>().aurora = true;
+            for (int i = 0; i < 5; i++)
+            {
+                Color ac = i % 2 == 0 ? new Color(0.3f, 1f, 0.6f, 0.13f) : new Color(0.6f, 0.4f, 1f, 0.1f);
+                var w = SpriteObj(aurora, "Aurora", circle, new Vector2(-12f + i * 10f, 6.5f + (i % 3) * 0.6f), new Vector2(16f, 2.2f), ac, -44);
+                w.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 6f : -5f);
+            }
+
             var landmarks = Layer(level, "Landmarks", 0.55f, 0.8f);
             KhanShatyr(landmarks, 18f);
             Baiterek(landmarks, 4f);
@@ -1605,6 +1641,7 @@ namespace AyazAta.EditorTools
 
         static void City(Transform layer, float fromX, float toX, float minH, float maxH, int seed)
         {
+            if (layer.GetComponent<AyazGarland>() == null) layer.gameObject.AddComponent<AyazGarland>();
             var rnd = new System.Random(seed);
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
             Color wall = new Color(0.05f, 0.06f, 0.15f);
@@ -1615,6 +1652,9 @@ namespace AyazAta.EditorTools
         static void Building(Transform layer, float x, float w, float h, Color wall, int order, System.Random rnd)
         {
             SpriteObj(layer, "House", square, new Vector2(x, h / 2f - 0.5f), new Vector2(w, h + 1f), wall, order);
+            if (rnd.NextDouble() < 0.45)
+                for (float bx = -w / 2f + 0.15f; bx < w / 2f; bx += 0.32f)
+                    SpriteObj(layer, "Bulb", circle, new Vector2(x + bx, h + 0.05f - Mathf.Sin((bx + w / 2f) / w * Mathf.PI) * 0.18f), new Vector2(0.13f, 0.13f), BulbColor(Mathf.RoundToInt(bx * 3f + x)), order + 1);
             for (float wy = 0.4f; wy < h - 0.3f; wy += 0.55f)
                 for (float wx = -w / 2f + 0.35f; wx < w / 2f - 0.2f; wx += 0.5f)
                     if (rnd.NextDouble() < 0.3)
