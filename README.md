@@ -36,6 +36,8 @@ X / J — покатить снежок, Esc — пауза, Enter — нача�
 ## Ассеты и лицензии
 
 - Шрифт LiberationSans SDF — входит в пакет TextMesh Pro (SIL Open Font License 1.1).
+- Пиксельный шрифт — Pixelify Sans (The Pixelify Sans Project Authors, SIL Open Font License 1.1, https://github.com/eifetx/Pixelify-Sans). В Assets/Ayaz/Fonts/PixelifyKZ.ttf дорисованы недостающие буквы (О, П, Ш, Щ и казахские Ә Ғ Қ Ң Ө Ұ Ү Һ І), лицензия OFL в PixelifySans_OFL.txt.
+- Крысы-солдаты, Крысиный король и пиксельные дома городов (Алматы, Караганда, Астана, площадь) нарисованы нами процедурно, файлы в Assets/Ayaz/Art/Pixel/Gen.
 - Герой Щелкунчик — пиксель-арт нарисован командой (кадры стояния, бега и прыжка).
 - Первая версия героя — «Santa Claus Free Sprites», автор pzUH (gameart2d.com), CC0. https://opengameart.org/content/santa-claus-free-sprites
 - Земля, лёд, снеговики, ёлки, кристаллы, таблички — «Winter Platformer Game Tileset», автор pzUH (gameart2d.com), CC0. https://opengameart.org/content/winter-platformer-game-tileset

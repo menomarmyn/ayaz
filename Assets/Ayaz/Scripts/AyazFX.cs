@@ -11,6 +11,7 @@ namespace AyazAta
 
         public Material particleMaterial;
         public Material popupMaterial;
+        public TMPro.TMP_FontAsset popupFont;
         public float hitStopHurt = 0.07f;
         public float hitStopStomp = 0.05f;
         public float flashHold = 0.07f;
@@ -132,6 +133,7 @@ namespace AyazAta
             var go = new GameObject("Popup");
             go.transform.position = pos;
             var t = go.AddComponent<TMPro.TextMeshPro>();
+            if (Instance.popupFont != null) t.font = Instance.popupFont;
             if (Instance.popupMaterial != null) t.fontSharedMaterial = Instance.popupMaterial;
             t.text = text;
             t.fontSize = 6f;

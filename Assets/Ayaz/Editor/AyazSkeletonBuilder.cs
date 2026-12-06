@@ -32,6 +32,9 @@ namespace AyazAta.EditorTools
         static Material particleMaterial;
         static Material flashMaterial;
         static Material textMaterial;
+        static TMP_FontAsset uiFont;
+        static Sprite[] ratKing;
+        static System.Collections.Generic.Dictionary<string, Sprite[]> houses = new System.Collections.Generic.Dictionary<string, Sprite[]>();
         static Sprite buttonSprite;
         static Sprite panelSprite;
 
@@ -349,11 +352,7 @@ namespace AyazAta.EditorTools
             IntroSprite(arts[0], "Tree", treeSprite, new Vector2(0f, -60f), new Vector2(260f, 360f), Color.white);
             IntroSprite(arts[1], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), new Color(0.12f, 0.05f, 0.18f));
             IntroSprite(arts[1], "Moon", circle, new Vector2(330f, 120f), new Vector2(260f, 260f), new Color(1f, 0.95f, 0.75f));
-            IntroSprite(arts[1], "EarL", circle, new Vector2(-210f, 170f), new Vector2(130f, 130f), new Color(0.55f, 0.55f, 0.62f));
-            IntroSprite(arts[1], "EarR", circle, new Vector2(-30f, 170f), new Vector2(130f, 130f), new Color(0.55f, 0.55f, 0.62f));
-            IntroSprite(arts[1], "RatKing", snowmanSprite, new Vector2(-120f, -40f), new Vector2(300f, 420f), new Color(0.68f, 0.68f, 0.74f));
-            IntroSprite(arts[1], "Crown", triangle, new Vector2(-110f, 200f), new Vector2(150f, 110f), new Color(1f, 0.82f, 0.2f));
-            IntroSprite(arts[1], "Eye", square, new Vector2(-100f, 120f), new Vector2(26f, 26f), new Color(1f, 0.15f, 0.15f));
+            IntroSprite(arts[1], "RatKing", ratKing != null && ratKing[0] != null ? ratKing[0] : snowmanSprite, new Vector2(-150f, -10f), new Vector2(380f, 460f), Color.white);
             for (int i = 0; i < 3; i++)
                 IntroSprite(arts[1], "Gift", square, new Vector2(140f + i * 80f, -200f + (i % 2) * 40f), new Vector2(70f, 70f), i == 1 ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.2f, 0.25f));
             IntroSprite(arts[2], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), new Color(0.06f, 0.12f, 0.28f));
@@ -514,7 +513,7 @@ namespace AyazAta.EditorTools
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
-            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
+            if (textMaterial != null) { t.font = UIFont(); t.fontSharedMaterial = textMaterial; }
             t.text = text;
             go.AddComponent<AyazLocText>().source = text;
             t.fontSize = size;
@@ -615,24 +614,55 @@ namespace AyazAta.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
+        static TMP_FontAsset UIFont()
+        {
+            if (uiFont != null) return uiFont;
+            const string path = Root + "/Fonts/PixelifyKZ SDF.asset";
+            uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+            if (uiFont != null) return uiFont;
+            var ttf = AssetDatabase.LoadAssetAtPath<Font>(Root + "/Fonts/PixelifyKZ.ttf");
+            Font kz = null;
+            if (ttf == null) return TMP_Settings.defaultFontAsset;
+            uiFont = TMP_FontAsset.CreateFontAsset(ttf, 48, 8, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, false);
+            uiFont.name = "PixelifyKZ SDF";
+            AssetDatabase.CreateAsset(uiFont, path);
+            uiFont.material.name = "PixelifyKZ SDF Material";
+            AssetDatabase.AddObjectToAsset(uiFont.material, uiFont);
+            foreach (var tex in uiFont.atlasTextures) { tex.name = "PixelifyKZ Atlas"; AssetDatabase.AddObjectToAsset(tex, uiFont); }
+            if (kz != null)
+            {
+                var fallback = TMP_FontAsset.CreateFontAsset(kz, 48, 8, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, false);
+                fallback.name = "Handjet SDF";
+                string fpath = Root + "/Fonts/Handjet SDF.asset";
+                AssetDatabase.CreateAsset(fallback, fpath);
+                fallback.material.name = "Handjet SDF Material";
+                AssetDatabase.AddObjectToAsset(fallback.material, fallback);
+                foreach (var tex in fallback.atlasTextures) { tex.name = "Handjet Atlas"; AssetDatabase.AddObjectToAsset(tex, fallback); }
+                uiFont.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
+            }
+            EditorUtility.SetDirty(uiFont);
+            AssetDatabase.SaveAssets();
+            return uiFont;
+        }
+
         static Material CreateTextMaterial()
         {
-            const string path = ArtDir + "/UIText.mat";
+            const string path = Root + "/Fonts/PixelText.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat != null)
                 return mat;
-            var font = TMP_Settings.defaultFontAsset;
+            var font = UIFont();
             if (font == null || font.material == null)
                 return null;
             mat = new Material(font.material);
             mat.EnableKeyword(ShaderUtilities.Keyword_Outline);
-            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.16f);
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.2f);
             mat.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0.03f, 0.05f, 0.14f, 1f));
             mat.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            mat.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0.05f, 0.55f));
-            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.4f);
+            mat.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0.05f, 0.7f));
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.6f);
             mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
-            mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.3f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0f);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
@@ -657,6 +687,7 @@ namespace AyazAta.EditorTools
             fx.particleMaterial = particleMaterial;
             if (textMaterial == null) textMaterial = CreateTextMaterial();
             fx.popupMaterial = textMaterial;
+            fx.popupFont = UIFont();
 
             const string path = Root + "/Settings/AyazPost.asset";
             EnsureFolder(Root + "/Settings");
@@ -833,35 +864,14 @@ namespace AyazAta.EditorTools
 
             var body = new GameObject("Body");
             body.transform.SetParent(go.transform, false);
-            float k = 3.8f / snowmanSprite.bounds.size.y;
+            var kingSprite = ratKing != null && ratKing[0] != null ? ratKing[0] : snowmanSprite;
+            float k = 4.2f / kingSprite.bounds.size.y;
             body.transform.localScale = new Vector3(k, k, 1f);
             var bodySr = body.AddComponent<SpriteRenderer>();
-            bodySr.sprite = snowmanSprite;
+            bodySr.sprite = kingSprite;
             if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
-            bodySr.color = new Color(0.68f, 0.68f, 0.74f);
+            bodySr.color = Color.white;
             bodySr.sortingOrder = 7;
-
-            Color fur = new Color(0.55f, 0.55f, 0.62f);
-            Color pink = new Color(1f, 0.62f, 0.72f);
-            Color gold = new Color(1f, 0.82f, 0.2f);
-            SpriteObjLocal(go.transform, "EarL", circle, new Vector2(-0.75f, 3.75f), new Vector2(1.1f, 1.1f), fur, 8);
-            SpriteObjLocal(go.transform, "EarR", circle, new Vector2(0.95f, 3.75f), new Vector2(1.1f, 1.1f), fur, 8);
-            SpriteObjLocal(go.transform, "EarInL", circle, new Vector2(-0.75f, 3.75f), new Vector2(0.6f, 0.6f), pink, 9);
-            SpriteObjLocal(go.transform, "EarInR", circle, new Vector2(0.95f, 3.75f), new Vector2(0.6f, 0.6f), pink, 9);
-            Part(go.transform, "CrownBase", new Vector2(0.1f, 3.55f), new Vector2(1.2f, 0.3f), gold, 10);
-            SpriteObjLocal(go.transform, "Crown1", triangle, new Vector2(-0.3f, 3.85f), new Vector2(0.4f, 0.5f), gold, 10);
-            SpriteObjLocal(go.transform, "Crown2", triangle, new Vector2(0.1f, 3.9f), new Vector2(0.4f, 0.6f), gold, 10);
-            SpriteObjLocal(go.transform, "Crown3", triangle, new Vector2(0.5f, 3.85f), new Vector2(0.4f, 0.5f), gold, 10);
-            Part(go.transform, "CrownGem", new Vector2(0.1f, 3.55f), new Vector2(0.18f, 0.18f), new Color(0.85f, 0.15f, 0.2f), 11);
-            SpriteObjLocal(go.transform, "Nose", circle, new Vector2(0.15f, 2.8f), new Vector2(0.25f, 0.2f), pink, 9);
-            var whiskerL = Part(go.transform, "WhiskerL", new Vector2(-0.45f, 2.8f), new Vector2(0.8f, 0.05f), new Color(0.2f, 0.2f, 0.25f), 9);
-            whiskerL.localRotation = Quaternion.Euler(0f, 0f, 8f);
-            var whiskerR = Part(go.transform, "WhiskerR", new Vector2(0.75f, 2.8f), new Vector2(0.8f, 0.05f), new Color(0.2f, 0.2f, 0.25f), 9);
-            whiskerR.localRotation = Quaternion.Euler(0f, 0f, -8f);
-            Part(go.transform, "EyeL", new Vector2(-0.05f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
-            Part(go.transform, "EyeR", new Vector2(0.35f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
-            var brow = Part(go.transform, "Brow", new Vector2(0.15f, 3.25f), new Vector2(0.6f, 0.08f), new Color(0.15f, 0.1f, 0.2f), 9);
-            brow.localRotation = Quaternion.Euler(0f, 0f, -15f);
 
             var boss = go.AddComponent<AyazBoss>();
             boss.minX = 4f;
@@ -953,7 +963,7 @@ namespace AyazAta.EditorTools
             var label = new GameObject("Label");
             label.transform.SetParent(go.transform, false);
             var t = label.AddComponent<TextMeshPro>();
-            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
+            if (textMaterial != null) { t.font = UIFont(); t.fontSharedMaterial = textMaterial; }
             t.text = text;
             label.AddComponent<AyazLocText>().source = text;
             t.fontSize = 3.4f;
@@ -1069,12 +1079,12 @@ namespace AyazAta.EditorTools
 
             var body = new GameObject("Body");
             body.transform.SetParent(visual, false);
-            float k = 1.8f / snowmanSprite.bounds.size.y;
+            float k = 1.8f / snowIdle[0].bounds.size.y;
             body.transform.localScale = new Vector3(k, k, 1f);
             var bodySr = body.AddComponent<SpriteRenderer>();
             bodySr.sprite = snowIdle[0];
             if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
-            bodySr.color = spiky ? new Color(0.7f, 0.85f, 1f) : Color.white;
+            bodySr.color = spiky ? new Color(0.75f, 0.9f, 1.2f) : Color.white;
             bodySr.sortingOrder = 7;
 
 
@@ -1082,7 +1092,7 @@ namespace AyazAta.EditorTools
             {
                 var crown = new GameObject("IceCrown");
                 crown.transform.SetParent(visual, false);
-                crown.transform.localPosition = new Vector2(0f, 1.6f);
+                crown.transform.localPosition = new Vector2(0.15f, 1.75f);
                 float c = 0.8f / crystalSprite.bounds.size.x;
                 crown.transform.localScale = new Vector3(c, c, 1f);
                 var crownSr = crown.AddComponent<SpriteRenderer>();
@@ -1094,9 +1104,7 @@ namespace AyazAta.EditorTools
             Transform heldBall = null;
             if (thrower)
             {
-                Part(visual, "Bucket", new Vector2(0f, 1.85f), new Vector2(0.55f, 0.35f), new Color(0.85f, 0.2f, 0.2f), 8);
-                Part(visual, "BucketRim", new Vector2(0f, 1.68f), new Vector2(0.7f, 0.08f), new Color(0.6f, 0.12f, 0.12f), 8);
-                heldBall = SpriteObjLocal(visual, "HeldBall", circle, new Vector2(0.55f, 1.15f), new Vector2(0.4f, 0.4f), new Color(0.85f, 0.93f, 1f), 9);
+                heldBall = null;
             }
 
             foreach (var r in visual.GetComponentsInChildren<SpriteRenderer>())
@@ -1150,17 +1158,26 @@ namespace AyazAta.EditorTools
             snowmanSprite = PixelSprite(w + "SnowMan.png", "SnowMan", 100f, Bottom);
             snowWalk = new[]
             {
+                GenSprite("Rat_Walk_0"), GenSprite("Rat_Walk_1"), GenSprite("Rat_Walk_2"), GenSprite("Rat_Walk_3"),
+            };
+            snowIdle = new[] { GenSprite("Rat_Idle_0"), GenSprite("Rat_Idle_1") };
+            snowThrow = new[] { GenSprite("Rat_Throw_0"), GenSprite("Rat_Throw_1"), GenSprite("Rat_Throw_2") };
+            ratKing = new[] { GenSprite("RatKing_0"), GenSprite("RatKing_1") };
+            foreach (var city in new[] { "Almaty", "Karaganda", "Astana", "Square" })
+                houses[city] = new[] { GenSprite("House_" + city + "_0"), GenSprite("House_" + city + "_1"), GenSprite("House_" + city + "_2") };
+            if (snowWalk[0] == null) snowWalk = new[]
+            {
                 SnowFrame("Snowman_Walk_0", 0, 1, 30f, -30f),
                 SnowFrame("Snowman_Walk_1", -1, 0, 10f, -10f),
                 SnowFrame("Snowman_Walk_2", 0, -1, -30f, 30f),
                 SnowFrame("Snowman_Walk_3", -1, 0, -10f, 10f),
             };
-            snowIdle = new[]
+            if (snowIdle[0] == null) snowIdle = new[]
             {
                 SnowFrame("Snowman_Idle_0", 0, 0, 20f, -20f),
                 SnowFrame("Snowman_Idle_1", -1, 0, 15f, -15f),
             };
-            snowThrow = new[]
+            if (snowThrow[0] == null) snowThrow = new[]
             {
                 SnowFrame("Snowman_Throw_0", 0, -2, 140f, -40f),
                 SnowFrame("Snowman_Throw_1", -1, 2, -15f, -50f),
@@ -1360,6 +1377,29 @@ namespace AyazAta.EditorTools
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static Sprite GenSprite(string name)
+        {
+            string path = PixelDir + "/Gen/" + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return null;
+            if (importer.textureType != TextureImporterType.Sprite || importer.filterMode != FilterMode.Point)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 24f;
+                var ts = new TextureImporterSettings();
+                importer.ReadTextureSettings(ts);
+                ts.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+                importer.SetTextureSettings(ts);
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
@@ -1720,7 +1760,7 @@ namespace AyazAta.EditorTools
             label.transform.SetParent(gate, false);
             label.transform.localPosition = new Vector3(0f, 4.5f, 0f);
             var t = label.AddComponent<TextMeshPro>();
-            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
+            if (textMaterial != null) { t.font = UIFont(); t.fontSharedMaterial = textMaterial; }
             t.text = title;
             label.AddComponent<AyazLocText>().source = title;
             t.fontSize = 5f;
@@ -1907,8 +1947,30 @@ namespace AyazAta.EditorTools
                 Building(layer, x, R(1.4f, 2.6f), R(minH, maxH), wall, -30, rnd);
         }
 
+        static string CityKey()
+        {
+            switch (currentCity)
+            {
+                case "ALMATY": return "Almaty";
+                case "KARAGANDA": return "Karaganda";
+                case "ASTANA": return "Astana";
+                default: return "Square";
+            }
+        }
+
         static void Building(Transform layer, float x, float w, float h, Color wall, int order, System.Random rnd)
         {
+            if (houses.TryGetValue(CityKey(), out var set) && set[0] != null)
+            {
+                var spr = set[rnd.Next(set.Length)];
+                float sc = w / spr.bounds.size.x;
+                var tr = SpriteObj(layer, "House", spr, new Vector2(x, -0.6f), new Vector2(sc, sc), new Color(0.78f, 0.8f, 0.9f), order);
+                float top = spr.bounds.size.y * sc - 0.6f;
+                if (rnd.NextDouble() < 0.5)
+                    for (float bx = -w / 2f + 0.15f; bx < w / 2f; bx += 0.32f)
+                        SpriteObj(layer, "Bulb", circle, new Vector2(x + bx, top - 0.15f - Mathf.Sin((bx + w / 2f) / w * Mathf.PI) * 0.18f), new Vector2(0.13f, 0.13f), CityBulb(Mathf.RoundToInt(bx * 3f + x)), order + 1);
+                return;
+            }
             SpriteObj(layer, "House", square, new Vector2(x, h / 2f - 0.5f), new Vector2(w, h + 1f), wall, order);
             if (rnd.NextDouble() < 0.45)
                 for (float bx = -w / 2f + 0.15f; bx < w / 2f; bx += 0.32f)
