@@ -50,6 +50,7 @@ namespace AyazAta
         public AyazLocText[] soundLabels;
         public UnityEngine.UI.Image[] snowCells;
         public TextMeshProUGUI menuBestText;
+        public AyazIntro intro;
         bool touchDevice;
 
         public bool Paused { get; private set; }
@@ -175,6 +176,23 @@ namespace AyazAta
 
         public void StartGame()
         {
+            if (intro != null && !AyazIntro.Seen)
+            {
+                startPanel.SetActive(false);
+                intro.Show(BeginGame);
+                return;
+            }
+            BeginGame();
+        }
+
+        public void ShowIntro()
+        {
+            startPanel.SetActive(false);
+            intro.Show(ShowMenu);
+        }
+
+        void BeginGame()
+        {
             totalScore = 0;
             totalStars = 0;
             StartLevel(0);
@@ -297,6 +315,9 @@ namespace AyazAta
             carried.Add(gift);
             UpdateGifts();
             AyazAudio.Play(AyazAudio.Instance?.gift);
+            AyazFX.Popup(gift.transform.position + Vector3.up * 0.6f, "+" + pointsPerGift + (gift.isBonus ? " " + AyazLoc.T("   BONUS ").Trim() : ""), new Color(1f, 0.85f, 0.3f));
+            AyazFX.Punch(giftText.transform.parent);
+            AyazFX.HitStop(0.03f);
             return true;
         }
 

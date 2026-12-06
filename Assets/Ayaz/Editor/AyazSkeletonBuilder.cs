@@ -275,6 +275,10 @@ namespace AyazAta.EditorTools
             pause.gameObject.SetActive(false);
             game.pausePanel = pause.gameObject;
 
+            game.intro = BuildIntro(canvasGo.transform);
+            var introButton = ButtonUI(start, "IntroButton", "STORY", new Vector2(385f, -320f), new Vector2(170f, 90f), new Color(0.3f, 0.4f, 0.62f), Color.white, 30);
+            UnityEventTools.AddPersistentListener(introButton.onClick, game.ShowIntro);
+
             var touch = new GameObject("TouchControls", typeof(RectTransform));
             touch.transform.SetParent(canvasGo.transform, false);
             Stretch(touch.GetComponent<RectTransform>());
@@ -302,6 +306,85 @@ namespace AyazAta.EditorTools
             game.resultText = resultText;
             game.resultButtonText = again.GetComponentInChildren<TextMeshProUGUI>();
             game.cityText = cityText;
+        }
+
+        static AyazIntro BuildIntro(Transform canvas)
+        {
+            var root = Panel(canvas, "Intro", new Color(0.01f, 0.02f, 0.07f, 1f));
+            var intro = root.gameObject.AddComponent<AyazIntro>();
+            intro.group = root.gameObject.AddComponent<CanvasGroup>();
+            var frame = Card(root, "Frame", new Vector2(0f, 110f), new Vector2(1500f, 620f), new Color(0.1f, 0.14f, 0.3f, 1f));
+            var arts = new RectTransform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var art = new GameObject("Art" + i, typeof(RectTransform)).GetComponent<RectTransform>();
+                art.SetParent(frame, false);
+                art.sizeDelta = new Vector2(1420f, 540f);
+                arts[i] = art;
+            }
+            Color night = new Color(0.05f, 0.08f, 0.2f);
+            IntroSprite(arts[0], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), night);
+            for (int i = 0; i < 7; i++)
+            {
+                var house = IntroSprite(arts[0], "House", square, new Vector2(-600f + i * 200f, -150f), new Vector2(150f, 150f + (i % 3) * 60f), new Color(0.12f, 0.12f, 0.22f));
+                IntroSprite(house, "Window", square, new Vector2(-30f, 20f), new Vector2(36f, 36f), new Color(1f, 0.8f, 0.35f));
+                IntroSprite(house, "Window2", square, new Vector2(30f, -30f), new Vector2(36f, 36f), new Color(1f, 0.75f, 0.3f));
+            }
+            IntroSprite(arts[0], "Tree", treeSprite, new Vector2(0f, -60f), new Vector2(260f, 360f), Color.white);
+            IntroSprite(arts[1], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), new Color(0.12f, 0.05f, 0.18f));
+            IntroSprite(arts[1], "Moon", circle, new Vector2(330f, 120f), new Vector2(260f, 260f), new Color(1f, 0.95f, 0.75f));
+            IntroSprite(arts[1], "Kempir", snowmanSprite, new Vector2(-120f, -40f), new Vector2(300f, 420f), new Color(0.55f, 0.35f, 0.75f));
+            IntroSprite(arts[1], "Hat", triangle, new Vector2(-110f, 210f), new Vector2(170f, 200f), new Color(0.22f, 0.08f, 0.32f));
+            IntroSprite(arts[1], "Eye", square, new Vector2(-100f, 120f), new Vector2(26f, 26f), new Color(1f, 0.15f, 0.15f));
+            for (int i = 0; i < 3; i++)
+                IntroSprite(arts[1], "Gift", square, new Vector2(140f + i * 80f, -200f + (i % 2) * 40f), new Vector2(70f, 70f), i == 1 ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.2f, 0.25f));
+            IntroSprite(arts[2], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), new Color(0.06f, 0.12f, 0.28f));
+            IntroSprite(arts[2], "Hero", heroIdle.Length > 0 ? heroIdle[0] : square, new Vector2(-250f, -20f), new Vector2(330f, 480f), Color.white);
+            var clock = IntroSprite(arts[2], "ClockFace", circle, new Vector2(320f, 20f), new Vector2(320f, 320f), new Color(0.95f, 0.95f, 1f));
+            IntroSprite(clock, "HandH", square, new Vector2(0f, 60f), new Vector2(18f, 120f), new Color(0.1f, 0.1f, 0.2f));
+            IntroSprite(clock, "HandM", square, new Vector2(-30f, 50f), new Vector2(12f, 130f), new Color(0.8f, 0.1f, 0.1f)).localRotation = Quaternion.Euler(0f, 0f, 12f);
+            IntroSprite(arts[3], "Sky", square, Vector2.zero, new Vector2(1420f, 540f), night);
+            IntroSprite(arts[3], "Ground", square, new Vector2(0f, -230f), new Vector2(1420f, 80f), new Color(0.9f, 0.95f, 1f));
+            IntroSprite(arts[3], "Hero", heroRun.Length > 0 ? heroRun[0] : square, new Vector2(-300f, -50f), new Vector2(260f, 380f), Color.white);
+            var shan = IntroSprite(arts[3], "Shanyrak", circle, new Vector2(380f, 0f), new Vector2(340f, 340f), new Color(1f, 0.8f, 0.3f));
+            IntroSprite(shan, "Hole", circle, Vector2.zero, new Vector2(240f, 240f), night);
+            IntroSprite(shan, "Cross1", square, Vector2.zero, new Vector2(240f, 18f), new Color(1f, 0.8f, 0.3f));
+            IntroSprite(shan, "Cross2", square, Vector2.zero, new Vector2(18f, 240f), new Color(1f, 0.8f, 0.3f));
+
+            var body = Text(root, "Body", "", 40, new Vector2(0f, -330f), Color.white);
+            body.rectTransform.sizeDelta = new Vector2(1500f, 180f);
+            Object.DestroyImmediate(body.GetComponent<AyazLocText>());
+            var hint = Text(root, "Next", "CLICK / SPACE - NEXT", 28, new Vector2(0f, -470f), new Color(1f, 0.85f, 0.4f));
+            var skip = ButtonUI(root, "SkipButton", "SKIP", Vector2.zero, new Vector2(320f, 80f), new Color(0.3f, 0.4f, 0.62f), Color.white, 32);
+            Anchor(skip.transform, new Vector2(1f, 1f), new Vector2(-40f, -40f));
+            UnityEventTools.AddPersistentListener(skip.onClick, intro.Skip);
+
+            intro.body = body;
+            intro.hint = hint;
+            intro.slides = new[]
+            {
+                new AyazIntro.Slide { text = "DECEMBER 31. ALL OF KAZAKHSTAN IS WAITING FOR NEW YEAR. CHILDREN IN ALMATY, KARAGANDA AND ASTANA ARE WAITING FOR AYAZ ATA.", art = arts[0] },
+                new AyazIntro.Slide { text = "BUT EVIL ZHALMAUYZ KEMPIR HATES THE HOLIDAY! SHE STOLE THE GIFTS AND SENT A BURAN TO THE CITIES.", art = arts[1] },
+                new AyazIntro.Slide { text = "TWO MINUTES TO MIDNIGHT. AYAZ ATA, ONLY YOU CAN SAVE NEW YEAR!", art = arts[2] },
+                new AyazIntro.Slide { text = "COLLECT THE GIFTS, BUILD SNOW BRIDGES AND REACH THE SHANYRAK BEFORE 00:00. ALGA!", art = arts[3] },
+            };
+            root.gameObject.SetActive(false);
+            return intro;
+        }
+
+        static RectTransform IntroSprite(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pos;
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.preserveAspect = sprite != square;
+            img.raycastTarget = false;
+            return rt;
         }
 
         static void TouchButton(Transform parent, AyazTouchButton.Kind kind, string label, Vector2 anchor, Vector2 pos, float size)
@@ -501,6 +584,10 @@ namespace AyazAta.EditorTools
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spritePixelsPerUnit = 100f;
                 importer.spriteBorder = new Vector4(5f, 5f, 5f, 5f);
+                var ts = new TextureImporterSettings();
+                importer.ReadTextureSettings(ts);
+                ts.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(ts);
                 importer.filterMode = FilterMode.Point;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.mipmapEnabled = false;
@@ -550,6 +637,8 @@ namespace AyazAta.EditorTools
         {
             var fx = new GameObject("FX").AddComponent<AyazFX>();
             fx.particleMaterial = particleMaterial;
+            if (textMaterial == null) textMaterial = CreateTextMaterial();
+            fx.popupMaterial = textMaterial;
 
             const string path = Root + "/Settings/AyazPost.asset";
             EnsureFolder(Root + "/Settings");
@@ -792,17 +881,37 @@ namespace AyazAta.EditorTools
 
         static void WorldText(Transform parent, Vector2 pos, string text)
         {
-            var go = new GameObject("Hint");
+            if (panelSprite == null) panelSprite = PixelUISprite(ArtDir + "/UI_Panel.png", true);
+            if (textMaterial == null) textMaterial = CreateTextMaterial();
+            var go = new GameObject("Sign");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
-            var t = go.AddComponent<TextMeshPro>();
+            var label = new GameObject("Label");
+            label.transform.SetParent(go.transform, false);
+            var t = label.AddComponent<TextMeshPro>();
+            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
             t.text = text;
-            go.AddComponent<AyazLocText>().source = text;
-            t.fontSize = 4f;
-            t.color = new Color(0.75f, 0.9f, 1f, 0.9f);
+            label.AddComponent<AyazLocText>().source = text;
+            t.fontSize = 3.4f;
+            t.fontStyle = FontStyles.Bold;
+            t.color = Color.white;
             t.alignment = TextAlignmentOptions.Center;
-            t.rectTransform.sizeDelta = new Vector2(12f, 2f);
-            t.sortingOrder = 1;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.rectTransform.sizeDelta = new Vector2(9f, 3f);
+            t.sortingOrder = 3;
+            var plate = new GameObject("Plate");
+            plate.transform.SetParent(go.transform, false);
+            var sr = plate.AddComponent<SpriteRenderer>();
+            sr.sprite = panelSprite;
+            sr.drawMode = SpriteDrawMode.Sliced;
+            sr.size = new Vector2(7.6f, 2.4f);
+            sr.color = new Color(0.12f, 0.17f, 0.34f, 0.85f);
+            if (spriteMaterial != null) sr.sharedMaterial = spriteMaterial;
+            sr.sortingOrder = 2;
+            plate.transform.localScale = Vector3.one;
+            var sign = go.AddComponent<AyazSign>();
+            sign.plate = sr;
+            sign.label = t;
         }
 
         static GameObject Block(Transform parent, string name, Vector2 center, Vector2 size, Color color)

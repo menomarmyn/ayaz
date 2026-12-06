@@ -10,6 +10,7 @@ namespace AyazAta
         public static AyazFX Instance { get; private set; }
 
         public Material particleMaterial;
+        public Material popupMaterial;
         public float hitStopHurt = 0.07f;
         public float hitStopStomp = 0.05f;
         public float flashHold = 0.07f;
@@ -124,8 +125,97 @@ namespace AyazAta
             }
         }
 
+        public static void Popup(Vector3 pos, string text, Color color)
+        {
+            if (Instance == null)
+                return;
+            var go = new GameObject("Popup");
+            go.transform.position = pos;
+            var t = go.AddComponent<TMPro.TextMeshPro>();
+            if (Instance.popupMaterial != null) t.fontSharedMaterial = Instance.popupMaterial;
+            t.text = text;
+            t.fontSize = 6f;
+            t.fontStyle = TMPro.FontStyles.Bold;
+            t.alignment = TMPro.TextAlignmentOptions.Center;
+            t.color = color;
+            t.sortingOrder = 40;
+            t.rectTransform.sizeDelta = new Vector2(8f, 2f);
+            Instance.StartCoroutine(Instance.PopupRoutine(go.transform, t));
+        }
+
+        IEnumerator PopupRoutine(Transform tr, TMPro.TextMeshPro t)
+        {
+            Vector3 start = tr.position;
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.9f)
+            {
+                if (tr == null) yield break;
+                float s = k < 0.15f ? Mathf.Lerp(0.3f, 1.25f, k / 0.15f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((k - 0.15f) / 0.15f));
+                tr.localScale = new Vector3(s, s, 1f);
+                tr.position = start + Vector3.up * (1.6f * (1f - (1f - k) * (1f - k)));
+                t.alpha = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f;
+                yield return null;
+            }
+            if (tr != null) Destroy(tr.gameObject);
+        }
+
+        public static void Punch(Transform tr)
+        {
+            if (Instance == null || tr == null)
+                return;
+            Instance.StartCoroutine(Instance.PunchRoutine(tr));
+        }
+
+        IEnumerator PunchRoutine(Transform tr)
+        {
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.35f)
+            {
+                float s = 1f + 0.25f * Mathf.Sin(k * Mathf.PI) * (1f - k);
+                tr.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+            tr.localScale = Vector3.one;
+        }
+
+        public static void Shatter(SpriteRenderer[] parts, float side)
+        {
+            if (Instance == null || parts == null)
+                return;
+            foreach (var p in parts)
+            {
+                if (p == null || !p.gameObject.activeInHierarchy) continue;
+                var go = new GameObject("Piece");
+                go.transform.SetPositionAndRotation(p.transform.position, p.transform.rotation);
+                go.transform.localScale = p.transform.lossyScale;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = p.sprite;
+                sr.color = p.color;
+                sr.sharedMaterial = p.sharedMaterial;
+                sr.sortingOrder = p.sortingOrder;
+                sr.flipX = p.flipX;
+                var rb = go.AddComponent<Rigidbody2D>();
+                rb.gravityScale = 2.5f;
+                rb.linearVelocity = new Vector2(side * Random.Range(1.5f, 5f) + Random.Range(-2f, 2f), Random.Range(4f, 9f));
+                rb.angularVelocity = Random.Range(-540f, 540f);
+                Instance.StartCoroutine(Instance.FadeAndDie(sr, 1.1f));
+            }
+        }
+
+        IEnumerator FadeAndDie(SpriteRenderer sr, float life)
+        {
+            Color c = sr.color;
+            for (float t = 0f; t < life; t += Time.deltaTime)
+            {
+                if (sr == null) yield break;
+                c.a = t < life * 0.6f ? 1f : 1f - (t - life * 0.6f) / (life * 0.4f);
+                sr.color = c;
+                yield return null;
+            }
+            if (sr != null) Destroy(sr.gameObject);
+        }
+
         public static void GiftSparkle(Vector3 pos)
         {
+            Burst(pos, new Color(1f, 0.3f, 0.35f), new Color(0.4f, 1f, 0.5f), 14, 6f, 0.22f, 0.7f, 1.2f, false);
             Burst(pos, new Color(1f, 0.85f, 0.3f), new Color(1f, 1f, 1f), 16, 4.5f, 0.22f, 0.5f, -0.2f, false);
         }
 

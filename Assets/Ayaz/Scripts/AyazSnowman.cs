@@ -115,6 +115,9 @@ namespace AyazAta
             var cam = AyazGame.Instance != null ? AyazGame.Instance.cameraFollow : null;
             if (cam != null) cam.Shake(0.12f, 0.15f);
             AyazFX.SetFlash(renderers, 0f);
+            var pl = FindAnyObjectByType<AyazPlayer>();
+            float side = pl != null ? Mathf.Sign(transform.position.x - pl.transform.position.x) : 1f;
+            AyazFX.Shatter(renderers, side);
             gameObject.SetActive(false);
         }
 
