@@ -39,6 +39,7 @@ namespace AyazAta.EditorTools
         static Sprite tileTopLeft, tileTop, tileTopRight, tileLeft, tileMiddle, tileRight;
         static Sprite snowmanSprite, treeSprite, iceBoxSprite, crystalSprite, signSprite;
         static Sprite[] heroIdle, heroRun;
+        static Sprite[] snowWalk, snowIdle, snowThrow;
         static Sprite heroJumpUp, heroJumpFall;
 
         [MenuItem("Ayaz Ata/Build Skeleton Scene")]
@@ -1035,13 +1036,11 @@ namespace AyazAta.EditorTools
             float k = 1.8f / snowmanSprite.bounds.size.y;
             body.transform.localScale = new Vector3(k, k, 1f);
             var bodySr = body.AddComponent<SpriteRenderer>();
-            bodySr.sprite = snowmanSprite;
+            bodySr.sprite = snowIdle[0];
             if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
             bodySr.color = spiky ? new Color(0.7f, 0.85f, 1f) : Color.white;
             bodySr.sortingOrder = 7;
 
-            var brow = Part(visual, "Brow", new Vector2(0.1f, 1.62f), new Vector2(0.3f, 0.06f), new Color(0.15f, 0.15f, 0.2f), 8);
-            brow.localRotation = Quaternion.Euler(0f, 0f, -20f);
 
             if (spiky)
             {
@@ -1075,6 +1074,9 @@ namespace AyazAta.EditorTools
             if (spiky) s.speed = 1.2f;
             s.thrower = thrower;
             s.body = bodySr;
+            s.walkFrames = snowWalk;
+            s.idleFrames = snowIdle;
+            s.throwFrames = snowThrow;
             s.ballSprite = circle;
             s.ballMaterial = spriteMaterial;
             return s;
@@ -1110,6 +1112,24 @@ namespace AyazAta.EditorTools
             iceBoxSprite = PixelSprite(w + "IceBox.png", "IceBox", 101f, Center);
 
             snowmanSprite = PixelSprite(w + "SnowMan.png", "SnowMan", 100f, Bottom);
+            snowWalk = new[]
+            {
+                SnowFrame("Snowman_Walk_0", 0, 1, 30f, -30f),
+                SnowFrame("Snowman_Walk_1", -1, 0, 10f, -10f),
+                SnowFrame("Snowman_Walk_2", 0, -1, -30f, 30f),
+                SnowFrame("Snowman_Walk_3", -1, 0, -10f, 10f),
+            };
+            snowIdle = new[]
+            {
+                SnowFrame("Snowman_Idle_0", 0, 0, 20f, -20f),
+                SnowFrame("Snowman_Idle_1", -1, 0, 15f, -15f),
+            };
+            snowThrow = new[]
+            {
+                SnowFrame("Snowman_Throw_0", 0, -2, 140f, -40f),
+                SnowFrame("Snowman_Throw_1", -1, 2, -15f, -50f),
+                SnowFrame("Snowman_Throw_2", 0, 1, 15f, -25f),
+            };
             treeSprite = PixelSprite(w + "Tree_2.png", "Tree", 100f, Bottom);
             crystalSprite = PixelSprite(w + "Crystal.png", "Crystal", 100f, Bottom);
             signSprite = PixelSprite(w + "Sign_2.png", "Sign", 100f, Bottom);
@@ -1200,6 +1220,109 @@ namespace AyazAta.EditorTools
             s.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.SetTextureSettings(s);
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static Sprite SnowFrame(string name, int bob, int lean, float armBack, float armFront)
+        {
+            string path = PixelDir + "/" + name + ".png";
+            const int W = 40, H = 48;
+            var px = new Color32[W * H];
+            Color32 snow = new Color32(240, 246, 255, 255);
+            Color32 light = new Color32(255, 255, 255, 255);
+            Color32 shade = new Color32(176, 200, 236, 255);
+            Color32 coal = new Color32(30, 32, 48, 255);
+            Color32 carrot = new Color32(255, 138, 40, 255);
+            Color32 scarf = new Color32(220, 45, 60, 255);
+            Color32 scarfDark = new Color32(150, 25, 40, 255);
+            Color32 stick = new Color32(110, 70, 40, 255);
+
+            void Set(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; }
+            void Ball(float cx, float cy, float r)
+            {
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                        if (dx * dx + dy * dy > r * r) continue;
+                        float d = (dx - dy) / r;
+                        Set(x, y, d < -0.75f ? light : d > 0.45f || dy < -r * 0.7f ? shade : snow);
+                    }
+            }
+            void Line(float x0, float y0, float ang, float len, Color32 c)
+            {
+                float rad = ang * Mathf.Deg2Rad;
+                for (float t = 0f; t <= len; t += 0.5f)
+                    Set(Mathf.RoundToInt(x0 + Mathf.Cos(rad) * t), Mathf.RoundToInt(y0 + Mathf.Sin(rad) * t), c);
+                float ex = x0 + Mathf.Cos(rad) * len, ey = y0 + Mathf.Sin(rad) * len;
+                for (float t = 0f; t <= 2.5f; t += 0.5f)
+                {
+                    Set(Mathf.RoundToInt(ex + Mathf.Cos(rad + 0.7f) * t), Mathf.RoundToInt(ey + Mathf.Sin(rad + 0.7f) * t), c);
+                    Set(Mathf.RoundToInt(ex + Mathf.Cos(rad - 0.7f) * t), Mathf.RoundToInt(ey + Mathf.Sin(rad - 0.7f) * t), c);
+                }
+            }
+
+            float midX = 20f + lean * 0.5f, midY = 25f + bob;
+            float headX = 20f + lean, headY = 36f + bob;
+            Line(midX - 5f, midY + 2f, 180f - armBack * 0.5f + 20f, 9f, stick);
+            Ball(20f, 10.5f, 10f);
+            Ball(midX, midY, 7.5f);
+            Ball(headX, headY, 6f);
+            Line(midX + 5f, midY + 2f, armFront + 20f, 9f, stick);
+            if (armBack > 90f) Line(midX - 3f, midY + 4f, armBack, 10f, stick);
+            for (int x = -6; x <= 6; x++)
+            {
+                Set(Mathf.RoundToInt(headX) + x, Mathf.RoundToInt(headY - 5.5f), scarf);
+                Set(Mathf.RoundToInt(headX) + x, Mathf.RoundToInt(headY - 6.5f), scarfDark);
+            }
+            for (int y = 0; y < 5; y++) Set(Mathf.RoundToInt(headX) - 4 + (y % 2), Mathf.RoundToInt(headY - 7.5f) - y, y % 2 == 0 ? scarf : scarfDark);
+            int hx = Mathf.RoundToInt(headX), hy = Mathf.RoundToInt(headY);
+            Set(hx + 1, hy + 1, coal); Set(hx + 4, hy + 1, coal);
+            Set(hx, hy + 3, coal); Set(hx + 1, hy + 2, coal);
+            Set(hx + 5, hy + 3, coal); Set(hx + 4, hy + 2, coal);
+            for (int i = 0; i < 4; i++) Set(hx + 3 + i, hy - 1, carrot);
+            Set(hx + 3, hy, carrot);
+            Set(hx + 1, hy - 3, coal); Set(hx + 2, hy - 4, coal); Set(hx + 3, hy - 4, coal); Set(hx + 4, hy - 3, coal);
+            int mx = Mathf.RoundToInt(midX), my = Mathf.RoundToInt(midY);
+            Set(mx + 1, my + 3, coal); Set(mx + 1, my, coal); Set(mx + 1, my - 3, coal);
+
+            var outline = (Color32)OutlineColor;
+            var copy = (Color32[])px.Clone();
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    if (copy[y * W + x].a > 0) continue;
+                    bool edge = false;
+                    for (int oy = -1; oy <= 1 && !edge; oy++)
+                        for (int ox = -1; ox <= 1; ox++)
+                        {
+                            int nx = x + ox, ny = y + oy;
+                            if ((ox == 0 || oy == 0) && nx >= 0 && ny >= 0 && nx < W && ny < H && copy[ny * W + nx].a > 0) { edge = true; break; }
+                        }
+                    if (edge) px[y * W + x] = outline;
+                }
+
+            EnsureFolder(PixelDir);
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            tex.SetPixels32(px);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 24f;
+            importer.spritePivot = Bottom;
+            var ts = new TextureImporterSettings();
+            importer.ReadTextureSettings(ts);
+            ts.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            importer.SetTextureSettings(ts);
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }

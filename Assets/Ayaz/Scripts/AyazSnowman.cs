@@ -22,6 +22,9 @@ namespace AyazAta
         [Header("Анимация")]
         public Transform visual;
         public Transform heldBall;
+        public Sprite[] walkFrames;
+        public Sprite[] idleFrames;
+        public Sprite[] throwFrames;
 
         Vector3 startPos;
         float dir = 1f;
@@ -65,7 +68,15 @@ namespace AyazAta
             transform.localScale = s;
 
             float step = animTime * speed * 4.5f;
-            Pose(Mathf.Abs(Mathf.Sin(step)) * 0.12f, Mathf.Sin(step) * 7f, 1f + Mathf.Abs(Mathf.Cos(step)) * 0.04f);
+            Pose(Mathf.Abs(Mathf.Sin(step)) * 0.06f, Mathf.Sin(step) * 3f, 1f + Mathf.Abs(Mathf.Cos(step)) * 0.03f);
+            Frame(walkFrames, animTime * speed * 3f);
+        }
+
+        void Frame(Sprite[] frames, float t)
+        {
+            if (body == null || frames == null || frames.Length == 0)
+                return;
+            body.sprite = frames[Mathf.FloorToInt(Mathf.Repeat(t, frames.Length))];
         }
 
         void Pose(float lift, float angle, float squash)
@@ -163,7 +174,8 @@ namespace AyazAta
                 bool blink = Mathf.Repeat(animTime * 14f, 1f) < 0.5f;
                 AyazFX.SetFlash(renderers, blink ? 0.75f : 0.15f);
                 if (body != null) body.color = warnColor;
-                Pose(0f, 14f * k, 1f - 0.08f * k);
+                Pose(0f, 8f * k, 1f - 0.06f * k);
+                if (throwFrames != null && throwFrames.Length > 0) body.sprite = throwFrames[0];
                 if (heldBall != null) heldBall.localPosition = heldBallHome + new Vector3(-0.35f * k, 0.55f * k, 0f);
             }
             else
@@ -173,7 +185,8 @@ namespace AyazAta
                 if (Time.time < lungeUntil)
                 {
                     float k = (lungeUntil - Time.time) / 0.25f;
-                    Pose(0f, -12f * k, 1f + 0.06f * k);
+                    Pose(0f, -8f * k, 1f + 0.05f * k);
+                    if (throwFrames != null && throwFrames.Length > 2) body.sprite = k > 0.5f ? throwFrames[1] : throwFrames[2];
                     if (heldBall != null) heldBall.gameObject.SetActive(k < 0.3f);
                 }
                 else
@@ -194,7 +207,8 @@ namespace AyazAta
         void Idle()
         {
             float b = Mathf.Sin(animTime * 3f);
-            Pose(0f, b * 2f, 1f + b * 0.025f);
+            Pose(0f, b * 1.5f, 1f + b * 0.02f);
+            Frame(idleFrames, animTime * 2f);
             if (heldBall != null)
             {
                 heldBall.gameObject.SetActive(true);
