@@ -41,8 +41,8 @@ namespace AyazAta
         [Tooltip("Сколько секунд после удара герой неуязвим и мигает.")]
         public float invulnerableTime = 1.2f;
         [Tooltip("Сколько секунд после удара управление не слушается (герой отлетает).")]
-        public float stunTime = 0.3f;
-        public Vector2 knockbackSpeed = new Vector2(6f, 7f);
+        public float stunTime = 0.2f;
+        public Vector2 knockbackSpeed = new Vector2(6f, 8f);
 
         // Игра включает управление, когда начинается уровень.
         public bool ControlsEnabled { get; set; }
@@ -53,7 +53,7 @@ namespace AyazAta
         public float HorizontalSpeed => rb.linearVelocity.x;
 
         Rigidbody2D rb;
-        BoxCollider2D body;
+        Collider2D body;   // капсула: не цепляется за стыки блоков
         SpriteRenderer[] renderers;
         float moveInput;
         float facing = 1f;
@@ -64,12 +64,14 @@ namespace AyazAta
         float invulnerableUntil = -10f;
         float stunUntil = -10f;
 
-        bool Grounded => Time.time - lastGroundedTime <= 0.1f;
+        // На земле: проверка прямоугольником под ногами, а не по касаниям.
+        bool onGroundNow;
+        bool Grounded => onGroundNow;
 
         void Awake()
         {
             rb = GetComponent<Rigidbody2D>();
-            body = GetComponent<BoxCollider2D>();
+            body = GetComponent<Collider2D>();
             renderers = GetComponentsInChildren<SpriteRenderer>();
             Snow = maxSnow;
         }
@@ -120,6 +122,7 @@ namespace AyazAta
                 AyazAudio.Play(AyazAudio.Instance?.jump, 0.6f);
                 lastJumpPressTime = -10f;
                 lastGroundedTime = -10f;   // Чтобы не прыгнуть второй раз в воздухе.
+                onGroundNow = false;
             }
         }
 
@@ -135,9 +138,9 @@ namespace AyazAta
                 rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
             }
 
-            // Что под ногами — по касаниям с прошлого шага физики.
-            if (groundedThisStep)
-                lastGroundedTime = Time.time;
+            // Земля под ногами — небольшим прямоугольником у ног.
+            CheckGround();
+            // Снег или лёд — по касаниям с прошлого шага физики.
             onSnow = onSnowThisStep;
             onIce = onIceThisStep;
             groundedThisStep = onSnowThisStep = onIceThisStep = false;
@@ -146,6 +149,23 @@ namespace AyazAta
             var s = transform.localScale;
             s.x = Mathf.Abs(s.x) * facing;
             transform.localScale = s;
+        }
+
+        static readonly Collider2D[] groundHits = new Collider2D[8];
+
+        void CheckGround()
+        {
+            Bounds b = body.bounds;
+            Vector2 feet = new Vector2(b.center.x, b.min.y);
+            var filter = new ContactFilter2D { useTriggers = false };
+            int n = Physics2D.OverlapBox(feet, new Vector2(b.size.x * 0.9f, 0.12f), 0f, filter, groundHits);
+            bool hit = false;
+            for (int i = 0; i < n; i++)
+                if (groundHits[i] != body && groundHits[i].attachedRigidbody != rb) { hit = true; break; }
+
+            onGroundNow = hit && rb.linearVelocity.y <= 0.1f;
+            if (onGroundNow)
+                lastGroundedTime = Time.time;
         }
 
         void OnCollisionStay2D(Collision2D collision)
@@ -268,6 +288,7 @@ namespace AyazAta
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, speed);
             lastGroundedTime = -10f;
+            onGroundNow = false;
         }
 
         // Удар врага: отлетает в сторону side (-1 влево, 1 вправо) и мигает.

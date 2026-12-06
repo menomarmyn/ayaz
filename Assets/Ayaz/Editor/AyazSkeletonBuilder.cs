@@ -73,11 +73,15 @@ namespace AyazAta.EditorTools
             };
 
             // --- Герой ---
-            // Корень — физика (коллайдер 0.8 x 1.4), картинка — дочерний спрайт с ногами на дне коллайдера.
+            // Корень — физика, картинка — дочерний спрайт с ногами на дне коллайдера.
+            // Физика: капсула (не цепляется за стыки блоков и края платформ),
+            // без трения, прыжок 15. Гравитация 3.5: с ней прыжок 3.3 юнита и ~6 юнитов в длину,
+            // поэтому ямы по 8 юнитов и стены по 5 нельзя взять без снежного моста и ступеньки.
             var playerGo = new GameObject("Player");
             playerGo.transform.position = levels[0].playerStart.position;
-            var playerCol = playerGo.AddComponent<BoxCollider2D>();
-            playerCol.size = new Vector2(0.8f, 1.4f);
+            var playerCol = playerGo.AddComponent<CapsuleCollider2D>();
+            playerCol.direction = CapsuleDirection2D.Vertical;
+            playerCol.size = new Vector2(0.75f, 1.4f);
             playerCol.sharedMaterial = noFriction;
             var heroGo = new GameObject("Sprite");
             heroGo.transform.SetParent(playerGo.transform, false);
