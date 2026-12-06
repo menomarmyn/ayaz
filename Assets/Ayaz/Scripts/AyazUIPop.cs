@@ -13,7 +13,8 @@ namespace AyazAta
 
         void OnEnable()
         {
-            if (group == null) group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            if (group == null) group = GetComponent<CanvasGroup>();
+            if (group == null) group = gameObject.AddComponent<CanvasGroup>();
             StopAllCoroutines();
             StartCoroutine(Play());
         }
