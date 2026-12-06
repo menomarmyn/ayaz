@@ -51,6 +51,7 @@ namespace AyazAta
         public UnityEngine.UI.Image[] snowCells;
         public TextMeshProUGUI menuBestText;
         public AyazIntro intro;
+        public TextMeshProUGUI cityBadge;
         bool touchDevice;
 
         public bool Paused { get; private set; }
@@ -248,7 +249,13 @@ namespace AyazAta
             for (int i = 0; i < levels.Length; i++)
                 levels[i].gameObject.SetActive(i == index);
             player.ResetTo(Level.playerStart.position);
-            if (cameraFollow != null) cameraFollow.Snap();
+            if (cameraFollow != null)
+            {
+                cameraFollow.Snap();
+                var cam = cameraFollow.GetComponent<Camera>();
+                if (cam != null) cam.backgroundColor = Level.sky;
+            }
+            if (cityBadge != null) cityBadge.text = L(Level.title);
         }
 
         void StartLevel(int index)
@@ -538,6 +545,8 @@ namespace AyazAta
         {
             clockText.text = MidnightClock(timeLeft);
             clockText.color = timeLeft <= hurryTime ? new Color(1f, 0.45f, 0.45f) : Color.white;
+            float pulse = timeLeft <= hurryTime && State == GameState.Playing ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 1f;
+            clockText.transform.parent.localScale = new Vector3(pulse, pulse, 1f);
         }
 
         static string MidnightClock(float secondsLeft)

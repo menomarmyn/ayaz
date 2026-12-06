@@ -14,10 +14,32 @@ namespace AyazAta
         public float runFps = 16f;
 
         AyazPlayer player;
+        Vector3 baseScale;
+        bool wasGrounded = true;
+        float squash, stretch;
 
         void Awake()
         {
             player = GetComponent<AyazPlayer>();
+            if (target != null) baseScale = target.transform.localScale;
+        }
+
+        void LateUpdate()
+        {
+            if (target == null)
+                return;
+            bool g = player.IsGrounded;
+            if (g && !wasGrounded) squash = 1f;
+            if (!g && wasGrounded && player.VerticalSpeed > 0.1f) stretch = 1f;
+            wasGrounded = g;
+            squash = Mathf.MoveTowards(squash, 0f, Time.deltaTime * 6f);
+            stretch = Mathf.MoveTowards(stretch, 0f, Time.deltaTime * 4f);
+            float sx = 1f + 0.2f * squash - 0.12f * stretch;
+            float sy = 1f - 0.18f * squash + 0.14f * stretch;
+            var s = target.transform.localScale;
+            target.transform.localScale = new Vector3(Mathf.Sign(s.x == 0f ? 1f : s.x) * Mathf.Abs(baseScale.x) * sx, baseScale.y * sy, baseScale.z);
+            float run = g ? Mathf.Clamp(player.HorizontalSpeed / 7f, -1f, 1f) : 0f;
+            target.transform.localRotation = Quaternion.Euler(0f, 0f, -run * 5f);
         }
 
         void Update()

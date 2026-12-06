@@ -171,9 +171,12 @@ namespace AyazAta.EditorTools
 
             var play = ButtonUI(start, "PlayButton", "PLAY", new Vector2(0f, 50f), new Vector2(560f, 130f), new Color(0.95f, 0.3f, 0.3f), Color.white, 60);
             UnityEventTools.AddPersistentListener(play.onClick, game.StartGame);
+            play.gameObject.AddComponent<AyazUIPop>().delay = 0.1f;
             var howButton = ButtonUI(start, "HowButton", "HOW TO PLAY", new Vector2(0f, -85f), new Vector2(560f, 110f), ButtonBlue, Color.white, 40);
             var soundMenu = ButtonUI(start, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -205f), new Vector2(560f, 100f), new Color(0.45f, 0.55f, 0.75f), Color.white, 34);
             UnityEventTools.AddPersistentListener(soundMenu.onClick, game.ToggleSound);
+            howButton.gameObject.AddComponent<AyazUIPop>().delay = 0.16f;
+            soundMenu.gameObject.AddComponent<AyazUIPop>().delay = 0.22f;
             string[] langs = { "EN", "RU", "KZ" };
             for (int i = 0; i < langs.Length; i++)
             {
@@ -196,6 +199,7 @@ namespace AyazAta.EditorTools
             var howBack = ButtonUI(howCard, "BackButton", "BACK", new Vector2(0f, -270f), new Vector2(420f, 110f), new Color(0.95f, 0.3f, 0.3f), Color.white, 44);
             UnityEventTools.AddBoolPersistentListener(howBack.onClick, how.gameObject.SetActive, false);
             UnityEventTools.AddBoolPersistentListener(howButton.onClick, how.gameObject.SetActive, true);
+            howCard.gameObject.AddComponent<AyazUIPop>();
             how.gameObject.SetActive(false);
 
             var hud = new GameObject("HUD", typeof(RectTransform));
@@ -235,12 +239,21 @@ namespace AyazAta.EditorTools
                 cells[i] = fill;
             }
 
+            var cityPill = Card(hud.transform, "CityPill", Vector2.zero, new Vector2(380f, 84f), Navy);
+            Anchor(cityPill, new Vector2(1f, 1f), new Vector2(-30f, -30f));
+            var cityBadge = Text(cityPill, "CityBadge", "ALMATY", 40, Vector2.zero, Gold);
+            cityBadge.fontStyle = FontStyles.Bold;
+            Stretch(cityBadge.rectTransform);
+            Object.DestroyImmediate(cityBadge.GetComponent<AyazLocText>());
+            game.cityBadge = cityBadge;
+
             var warnText = Text(hud.transform, "Warn", "COLLECT ALL GIFTS FIRST!", 56, new Vector2(0f, 250f), new Color(1f, 0.45f, 0.45f));
             warnText.fontStyle = FontStyles.Bold;
             warnText.gameObject.SetActive(false);
 
             var result = Panel(canvasGo.transform, "ResultPanel", new Color(0.01f, 0.02f, 0.08f, 0.55f));
             var resultCard = Card(result, "ResultCard", new Vector2(0f, 20f), new Vector2(1440f, 740f), Navy);
+            resultCard.gameObject.AddComponent<AyazUIPop>().from = 0.6f;
             var resultText = Text(resultCard, "ResultText", "RESULT", 58, new Vector2(0f, 100f), Color.white);
             resultText.rectTransform.sizeDelta = new Vector2(1320f, 480f);
             resultText.enableAutoSizing = true;
@@ -252,10 +265,12 @@ namespace AyazAta.EditorTools
             var cityText = Text(canvasGo.transform, "CityTitle", "1/3  ALMATY", 110, new Vector2(0f, 120f), Gold);
             cityText.fontStyle = FontStyles.Bold;
             cityText.rectTransform.sizeDelta = new Vector2(1800f, 360f);
+            cityText.gameObject.AddComponent<AyazUIPop>().from = 0.5f;
             cityText.gameObject.SetActive(false);
 
             var pause = Panel(canvasGo.transform, "PausePanel", new Color(0.01f, 0.02f, 0.08f, 0.6f));
             var pauseCard = Card(pause, "PauseCard", Vector2.zero, new Vector2(640f, 800f), Navy);
+            pauseCard.gameObject.AddComponent<AyazUIPop>();
             var pauseTitle = Text(pauseCard, "PauseTitle", "PAUSE", 96, new Vector2(0f, 290f), Ice);
             pauseTitle.fontStyle = FontStyles.Bold;
             pauseTitle.rectTransform.sizeDelta = new Vector2(600f, 140f);
@@ -681,6 +696,12 @@ namespace AyazAta.EditorTools
             rt.offsetMax = Vector2.zero;
         }
 
+        static Color CityBulb(int i)
+        {
+            var c = CityBulbs(currentCity);
+            return c[((i % c.Length) + c.Length) % c.Length];
+        }
+
         static Color BulbColor(int i)
         {
             switch (((i % 4) + 4) % 4)
@@ -859,7 +880,7 @@ namespace AyazAta.EditorTools
                     float ty = hh * (0.22f + 0.07f * i);
                     float spread = hh * 0.28f * (1f - (float)i / 10f);
                     float tx = (i % 2 == 0 ? -1f : 1f) * spread * (0.3f + 0.6f * ((i * 37) % 10) / 10f);
-                    SpriteObj(deco.transform, "Bulb", circle, new Vector2(tx, ty), new Vector2(0.16f, 0.16f), BulbColor(i), 2);
+                    SpriteObj(deco.transform, "Bulb", circle, new Vector2(tx, ty), new Vector2(currentCity == "ALMATY" ? 0.24f : 0.16f, currentCity == "ALMATY" ? 0.24f : 0.16f), CityBulb(i), 2);
                 }
                 SpriteObj(deco.transform, "Star", triangle, new Vector2(0f, hh * 0.98f), new Vector2(0.4f, 0.4f), new Color(1f, 0.85f, 0.3f), 2);
             }
@@ -1407,12 +1428,15 @@ namespace AyazAta.EditorTools
             level.title = title;
             level.subtitle = subtitle;
             level.timeLimit = time;
+            currentCity = title;
+            level.sky = CityTop(title);
             var start = new GameObject("PlayerStart");
             start.transform.SetParent(go.transform, false);
             start.transform.localPosition = new Vector3(-6f, 1f, 0f);
             level.playerStart = start.transform;
 
             layerAnchor = new Vector2(ox - 3f, 2.5f);
+            CityGate(go.transform, -9.5f, title);
             return level;
         }
 
@@ -1603,12 +1627,105 @@ namespace AyazAta.EditorTools
         }
 
         static readonly Color SkyColor = new Color(0.03f, 0.05f, 0.14f);
+        static string currentCity = "";
+
+        static Color CityTop(string city)
+        {
+            switch (city)
+            {
+                case "ALMATY": return new Color(0.09f, 0.07f, 0.24f);
+                case "KARAGANDA": return new Color(0.07f, 0.07f, 0.11f);
+                case "ASTANA": return new Color(0.02f, 0.05f, 0.16f);
+                default: return new Color(0.09f, 0.03f, 0.17f);
+            }
+        }
+
+        static Color CityBottom(string city)
+        {
+            switch (city)
+            {
+                case "ALMATY": return new Color(0.55f, 0.28f, 0.5f);
+                case "KARAGANDA": return new Color(0.55f, 0.32f, 0.16f);
+                case "ASTANA": return new Color(0.06f, 0.32f, 0.42f);
+                default: return new Color(0.45f, 0.14f, 0.35f);
+            }
+        }
+
+        static Color[] CityBulbs(string city)
+        {
+            switch (city)
+            {
+                case "ALMATY": return new[] { new Color(1f, 0.2f, 0.25f), new Color(0.95f, 0.15f, 0.2f), new Color(1f, 0.85f, 0.3f) };
+                case "KARAGANDA": return new[] { new Color(1f, 0.6f, 0.2f), new Color(1f, 0.85f, 0.35f), new Color(1f, 0.3f, 0.2f) };
+                case "ASTANA": return new[] { new Color(0.4f, 0.8f, 1f), new Color(1f, 1f, 1f), new Color(0.5f, 0.6f, 1f) };
+                default: return new[] { new Color(1f, 0.25f, 0.3f), new Color(1f, 0.85f, 0.3f), new Color(0.3f, 1f, 0.45f), new Color(0.35f, 0.7f, 1f) };
+            }
+        }
+
+        static Sprite GradientSprite(string city)
+        {
+            string path = ArtDir + "/Sky_" + city + ".png";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(1, 64);
+                for (int y = 0; y < 64; y++)
+                    tex.SetPixel(0, y, Color.Lerp(CityBottom(city), CityTop(city), Mathf.Pow(y / 63f, 0.7f)));
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spritePixelsPerUnit = 64f;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static void CityGate(Transform parent, float x, string title)
+        {
+            if (textMaterial == null) textMaterial = CreateTextMaterial();
+            var gate = new GameObject("CityGate").transform;
+            gate.SetParent(parent, false);
+            gate.localPosition = new Vector3(x, 0f, 0f);
+            Color post = new Color(0.35f, 0.22f, 0.15f);
+            SpriteObj(gate, "PostL", square, new Vector2(-2.6f, 2.2f), new Vector2(0.3f, 4.4f), post, 1);
+            SpriteObj(gate, "PostR", square, new Vector2(2.6f, 2.2f), new Vector2(0.3f, 4.4f), post, 1);
+            SpriteObj(gate, "Board", square, new Vector2(0f, 4.5f), new Vector2(5.8f, 1.3f), new Color(0.6f, 0.12f, 0.16f), 1);
+            SpriteObj(gate, "BoardEdge", square, new Vector2(0f, 4.5f), new Vector2(5.5f, 1.05f), new Color(0.75f, 0.18f, 0.2f), 1);
+            SpriteObj(gate, "Snow", square, new Vector2(0f, 5.2f), new Vector2(6f, 0.2f), Color.white, 2);
+            gate.gameObject.AddComponent<AyazGarland>();
+            var cols = CityBulbs(title);
+            for (int i = 0; i < 13; i++)
+                SpriteObj(gate, "Bulb", circle, new Vector2(-2.7f + i * 0.45f, 3.75f - Mathf.Sin(i / 12f * Mathf.PI) * 0.15f), new Vector2(0.16f, 0.16f), cols[i % cols.Length], 3);
+            var label = new GameObject("Name");
+            label.transform.SetParent(gate, false);
+            label.transform.localPosition = new Vector3(0f, 4.5f, 0f);
+            var t = label.AddComponent<TextMeshPro>();
+            if (textMaterial != null) t.fontSharedMaterial = textMaterial;
+            t.text = title;
+            label.AddComponent<AyazLocText>().source = title;
+            t.fontSize = 5f;
+            t.fontStyle = FontStyles.Bold;
+            t.color = new Color(1f, 0.9f, 0.55f);
+            t.alignment = TextAlignmentOptions.Center;
+            t.rectTransform.sizeDelta = new Vector2(5.4f, 1.2f);
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 2f;
+            t.fontSizeMax = 5f;
+            t.sortingOrder = 4;
+        }
         static readonly Color Warm = new Color(1f, 0.75f, 0.35f);
 
         static void BuildSky(Transform level, float moonX)
         {
             var rnd = new System.Random(2026);
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+            var gradient = Layer(level, "SkyGradient", 1f, 1f);
+            SpriteObj(gradient, "Sky", GradientSprite(currentCity), new Vector2(3f, 1f), new Vector2(80f * 64f, 18f), Color.white, -60);
             var stars = Layer(level, "Stars", 0.95f, 0.95f);
             for (int i = 0; i < 160; i++)
             {
@@ -1635,6 +1752,7 @@ namespace AyazAta.EditorTools
                 SpriteObj(near, "Mountains", nearSprite, new Vector2(x, 1f), Vector2.one, Color.white, -35);
 
             var tower = Layer(level, "KokTobe", 0.55f, 0.8f);
+            tower.localScale = new Vector3(1.4f, 1.4f, 1f);
             KokTobe(tower, 8f);
             KokTobe(tower, 40f);
 
@@ -1675,6 +1793,7 @@ namespace AyazAta.EditorTools
             }
 
             var frames = Layer(level, "Headframes", 0.45f, 0.7f);
+            frames.localScale = new Vector3(1.3f, 1.3f, 1f);
             for (float x = -2f; x <= 70f; x += 24f)
                 Headframe(frames, x);
 
@@ -1725,6 +1844,7 @@ namespace AyazAta.EditorTools
             }
 
             var landmarks = Layer(level, "Landmarks", 0.55f, 0.8f);
+            landmarks.localScale = new Vector3(1.4f, 1.4f, 1f);
             KhanShatyr(landmarks, 18f);
             Baiterek(landmarks, 4f);
             Baiterek(landmarks, 46f);
@@ -1777,7 +1897,7 @@ namespace AyazAta.EditorTools
             SpriteObj(layer, "House", square, new Vector2(x, h / 2f - 0.5f), new Vector2(w, h + 1f), wall, order);
             if (rnd.NextDouble() < 0.45)
                 for (float bx = -w / 2f + 0.15f; bx < w / 2f; bx += 0.32f)
-                    SpriteObj(layer, "Bulb", circle, new Vector2(x + bx, h + 0.05f - Mathf.Sin((bx + w / 2f) / w * Mathf.PI) * 0.18f), new Vector2(0.13f, 0.13f), BulbColor(Mathf.RoundToInt(bx * 3f + x)), order + 1);
+                    SpriteObj(layer, "Bulb", circle, new Vector2(x + bx, h + 0.05f - Mathf.Sin((bx + w / 2f) / w * Mathf.PI) * 0.18f), new Vector2(0.13f, 0.13f), CityBulb(Mathf.RoundToInt(bx * 3f + x)), order + 1);
             for (float wy = 0.4f; wy < h - 0.3f; wy += 0.55f)
                 for (float wx = -w / 2f + 0.35f; wx < w / 2f - 0.2f; wx += 0.5f)
                     if (rnd.NextDouble() < 0.3)
