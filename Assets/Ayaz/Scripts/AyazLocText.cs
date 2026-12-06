@@ -32,17 +32,33 @@ namespace AyazAta
 
         public static string T(string en)
         {
-            if (Lang == 0 || string.IsNullOrEmpty(en))
+            if (string.IsNullOrEmpty(en))
                 return en;
+            if (Lang == 0)
+                return english.TryGetValue(en, out var e) ? e : en;
             return table.TryGetValue(en, out var tr) ? tr[Lang - 1] : en;
         }
+
+        static readonly Dictionary<string, string> english = new Dictionary<string, string>
+        {
+            { "AYAZ ATA", "THE NUTCRACKER" },
+            { "SAVE THE NEW YEAR", "SAVE THE NEW YEAR NIGHT FROM THE RAT KING" },
+            { "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", "THE RAT KING STOLE THE HOLIDAY!" },
+            { "NEW YEAR SQUARE: ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", "NEW YEAR SQUARE: THE RAT KING STOLE THE HOLIDAY!" },
+            { "X - SNOWBALL HURTS HER.  JUMP ON HER HEAD.  HIDE BEHIND SNOW BLOCKS!", "X - SNOWBALL HURTS HIM.  JUMP ON HIS CROWN.  HIDE BEHIND SNOW BLOCKS!" },
+            { "DEFEAT ZHALMAUYZ KEMPIR FIRST!", "DEFEAT THE RAT KING FIRST!" },
+            { "KEMPIR DEFEATED!  ", "RAT KING DEFEATED!  " },
+            { "KEMPIR ", "RAT KING " },
+            { "HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES", "HAPPY NEW YEAR!\nTHE NUTCRACKER SAVED NEW YEAR IN ALL CITIES" },
+            { "ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", "THE RAT KING IS DEFEATED! RUN TO THE SHANYRAK!" },
+        };
 
         public static string F(string en, params object[] args) => string.Format(T(en), args);
 
         static readonly Dictionary<string, string[]> table = new Dictionary<string, string[]>
         {
-            { "AYAZ ATA", new[] { "АЯЗ АТА", "АЯЗ АТА" } },
-            { "SAVE THE NEW YEAR", new[] { "СПАСЕНИЕ НОВОГО ГОДА", "ЖАҢА ЖЫЛДЫ ҚҰТҚАРУ" } },
+            { "AYAZ ATA", new[] { "ЩЕЛКУНЧИК", "ЩЕЛКУНЧИК" } },
+            { "SAVE THE NEW YEAR", new[] { "СПАСИ НОВОГОДНЮЮ НОЧЬ ОТ КРЫСИНОГО КОРОЛЯ", "ЖАҢА ЖЫЛ ТҮНІН ЕГЕУҚҰЙРЫҚ ПАТШАСЫНАН ҚҰТҚАР" } },
             { StartHint, new[] {
                 "АЛМАТЫ - КАРАГАНДА - АСТАНА\nВ КАЖДОМ ГОРОДЕ: СОБЕРИ ПОДАРКИ И ДОЙДИ ДО ШАНЫРАКА ДО 00:00\n\nA/D - БЕГ    ПРОБЕЛ - ПРЫЖОК\nE - СНЕЖНЫЙ БЛОК (ТАЕТ!)    X - КАТИТЬ СНЕЖОК    ESC - ПАУЗА\nБЕГАЙ ПО СНЕГУ - ЗАПАС СНЕГА РАСТЁТ.  ЛЁД СКОЛЬЗКИЙ!",
                 "АЛМАТЫ - ҚАРАҒАНДЫ - АСТАНА\nӘР ҚАЛАДА: СЫЙЛЫҚТАРДЫ ЖИНАП, 00:00-ГЕ ДЕЙІН ШАҢЫРАҚҚА ЖЕТ\n\nA/D - ЖҮГІРУ    БОС ОРЫН - СЕКІРУ\nE - ҚАР БЛОГЫ (ЕРИДІ!)    X - ҚАР КЕСЕГІН ДОМАЛАТУ    ESC - КІДІРІС\nҚАР ҮСТІМЕН ЖҮГІРСЕҢ - ҚАР ҚОРЫ ТОЛАДЫ.  МҰЗ ТАЙҒАҚ!" } },
@@ -78,7 +94,7 @@ namespace AyazAta
             { "LEARN THE SNOW UNDER ALATAU", new[] { "УЧИМСЯ ДРУЖИТЬ СО СНЕГОМ У АЛАТАУ", "АЛАТАУ БАУРАЙЫНДА ҚАРМЕН ТАНЫСАМЫЗ" } },
             { "CITY OF MINERS", new[] { "ГОРОД ШАХТЁРОВ", "КЕНШІЛЕР ҚАЛАСЫ" } },
             { "THE CAPITAL. MINUS 40 AND ONE LAST SHANYRAK", new[] { "СТОЛИЦА. МИНУС 40 И ПОСЛЕДНИЙ ШАНЫРАК", "ЕЛОРДА. МИНУС 40 ЖӘНЕ СОҢҒЫ ШАҢЫРАҚ" } },
-            { "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", new[] { "ЖАЛМАУЫЗ КЕМПИР УКРАЛА ПРАЗДНИК!", "ЖАЛМАУЫЗ КЕМПІР МЕРЕКЕНІ ҰРЛАДЫ!" } },
+            { "ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", new[] { "КРЫСИНЫЙ КОРОЛЬ УКРАЛ ПРАЗДНИК!", "ЕГЕУҚҰЙРЫҚ ПАТШАСЫ МЕРЕКЕНІ ҰРЛАДЫ!" } },
 
             { "A/D - RUN   SPACE - JUMP", new[] { "A/D - БЕГ   ПРОБЕЛ - ПРЫЖОК", "A/D - ЖҮГІРУ   БОС ОРЫН - СЕКІРУ" } },
             { "JUMP ON A SNOWMAN TO STOP HIM", new[] { "ПРЫГНИ НА СНЕГОВИКА, ЧТОБЫ ОСТАНОВИТЬ ЕГО", "АҚҚАЛАНЫ ТОҚТАТУ ҮШІН ҮСТІНЕ СЕКІР" } },
@@ -101,29 +117,29 @@ namespace AyazAta
             { "LAST BRIDGE BEFORE THE SQUARE", new[] { "ПОСЛЕДНИЙ МОСТ ПЕРЕД ПЛОЩАДЬЮ", "АЛАҢ АЛДЫНДАҒЫ СОҢҒЫ КӨПІР" } },
             { "BAITEREK IS WATCHING - THE LAST SHANYRAK!", new[] { "БАЙТЕРЕК СМОТРИТ - ПОСЛЕДНИЙ ШАНЫРАК!", "БӘЙТЕРЕК ҚАРАП ТҰР - СОҢҒЫ ШАҢЫРАҚ!" } },
 
-            { "NEW YEAR SQUARE: ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", new[] { "НОВОГОДНЯЯ ПЛОЩАДЬ: ЖАЛМАУЫЗ КЕМПИР УКРАЛА ПРАЗДНИК!", "ЖАҢА ЖЫЛ АЛАҢЫ: ЖАЛМАУЫЗ КЕМПІР МЕРЕКЕНІ ҰРЛАДЫ!" } },
-            { "X - SNOWBALL HURTS HER.  JUMP ON HER HEAD.  HIDE BEHIND SNOW BLOCKS!", new[] { "X - СНЕЖОК БЬЁТ ЕЁ.  ПРЫГАЙ ЕЙ НА ГОЛОВУ.  ПРЯЧЬСЯ ЗА СНЕЖНЫМИ БЛОКАМИ!", "X - ҚАР КЕСЕГІ ОҒАН ТИЕДІ.  БАСЫНА СЕКІР.  ҚАР БЛОКТАРЫНЫҢ АРТЫНА ТЫҒЫЛ!" } },
+            { "NEW YEAR SQUARE: ZHALMAUYZ KEMPIR STOLE THE HOLIDAY!", new[] { "НОВОГОДНЯЯ ПЛОЩАДЬ: КРЫСИНЫЙ КОРОЛЬ УКРАЛ ПРАЗДНИК!", "ЖАҢА ЖЫЛ АЛАҢЫ: ЕГЕУҚҰЙРЫҚ ПАТШАСЫ МЕРЕКЕНІ ҰРЛАДЫ!" } },
+            { "X - SNOWBALL HURTS HER.  JUMP ON HER HEAD.  HIDE BEHIND SNOW BLOCKS!", new[] { "X - СНЕЖОК БЬЁТ ЕГО.  ПРЫГАЙ НА КОРОНУ.  ПРЯЧЬСЯ ЗА СНЕЖНЫМИ БЛОКАМИ!", "X - ҚАР КЕСЕГІ ОҒАН ТИЕДІ.  ТӘЖІНЕ СЕКІР.  ҚАР БЛОКТАРЫНЫҢ АРТЫНА ТЫҒЫЛ!" } },
 
             { "MIDNIGHT!\nNEW YEAR DID NOT COME TO {0}", new[] { "ПОЛНОЧЬ!\nНОВЫЙ ГОД НЕ ПРИШЁЛ: {0}", "ТҮН ОРТАСЫ!\nЖАҢА ЖЫЛ КЕЛМЕДІ: {0}" } },
             { "GIFT DROPPED!  -", new[] { "ПОДАРОК ВЫПАЛ!  -", "СЫЙЛЫҚ ТҮСІП ҚАЛДЫ!  -" } },
             { "FELL!  -", new[] { "УПАЛ!  -", "ҚҰЛАДЫҢ!  -" } },
             { " SEC", new[] { " СЕК", " СЕК" } },
             { "CHECKPOINT!", new[] { "ЧЕКПОИНТ!", "БАҚЫЛАУ НҮКТЕСІ!" } },
-            { "DEFEAT ZHALMAUYZ KEMPIR FIRST!", new[] { "СНАЧАЛА ПОБЕДИ ЖАЛМАУЫЗ КЕМПИР!", "АЛДЫМЕН ЖАЛМАУЫЗ КЕМПІРДІ ЖЕҢ!" } },
+            { "DEFEAT ZHALMAUYZ KEMPIR FIRST!", new[] { "СНАЧАЛА ПОБЕДИ КРЫСИНОГО КОРОЛЯ!", "АЛДЫМЕН ЕГЕУҚҰЙРЫҚ ПАТШАСЫН ЖЕҢ!" } },
             { "COLLECT ALL GIFTS FIRST!", new[] { "СНАЧАЛА СОБЕРИ ВСЕ ПОДАРКИ!", "АЛДЫМЕН БАРЛЫҚ СЫЙЛЫҚТАРДЫ ЖИНА!" } },
             { "STARS {0}/3     SCORE +{1}  ({2} SEC LEFT)", new[] { "ЗВЁЗДЫ {0}/3     ОЧКИ +{1}  (ОСТАЛОСЬ {2} СЕК)", "ЖҰЛДЫЗДАР {0}/3     ҰПАЙ +{1}  ({2} СЕК ҚАЛДЫ)" } },
             { "{0} IS READY FOR NEW YEAR!", new[] { "{0}: ГОРОД ГОТОВ К НОВОМУ ГОДУ!", "{0} ЖАҢА ЖЫЛҒА ДАЙЫН!" } },
             { "NEXT CITY: {0}", new[] { "ДАЛЬШЕ: {0}", "КЕЛЕСІ: {0}" } },
-            { "HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES", new[] { "С НОВЫМ ГОДОМ!\nАЯЗ АТА СПАС НОВЫЙ ГОД ВО ВСЕХ ГОРОДАХ", "ЖАҢА ЖЫЛ ҚҰТТЫ БОЛСЫН!\nАЯЗ АТА БАРЛЫҚ ҚАЛАДА ЖАҢА ЖЫЛДЫ ҚҰТҚАРДЫ" } },
+            { "HAPPY NEW YEAR!\nAYAZ ATA SAVED NEW YEAR IN ALL CITIES", new[] { "С НОВЫМ ГОДОМ!\nЩЕЛКУНЧИК СПАС НОВЫЙ ГОД ВО ВСЕХ ГОРОДАХ", "ЖАҢА ЖЫЛ ҚҰТТЫ БОЛСЫН!\nЩЕЛКУНЧИК БАРЛЫҚ ҚАЛАДА ЖАҢА ЖЫЛДЫ ҚҰТҚАРДЫ" } },
             { "TOTAL STARS {0}/{1}     TOTAL SCORE {2}", new[] { "ВСЕГО ЗВЁЗД {0}/{1}     ВСЕГО ОЧКОВ {2}", "БАРЛЫҚ ЖҰЛДЫЗ {0}/{1}     БАРЛЫҚ ҰПАЙ {2}" } },
             { "NEW RECORD!", new[] { "НОВЫЙ РЕКОРД!", "ЖАҢА РЕКОРД!" } },
             { "BEST {0}", new[] { "РЕКОРД {0}", "РЕКОРД {0}" } },
             { "SNOW ", new[] { "СНЕГ ", "ҚАР " } },
             { "GIFTS ", new[] { "ПОДАРКИ ", "СЫЙЛЫҚТАР " } },
             { "   BONUS ", new[] { "   БОНУС ", "   БОНУС " } },
-            { "KEMPIR DEFEATED!  ", new[] { "КЕМПИР ПОБЕЖДЕНА!  ", "КЕМПІР ЖЕҢІЛДІ!  " } },
-            { "KEMPIR ", new[] { "КЕМПИР ", "КЕМПІР " } },
-            { "ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", new[] { "ЖАЛМАУЫЗ КЕМПИР ПОБЕЖДЕНА! БЕГИ К ШАНЫРАКУ!", "ЖАЛМАУЫЗ КЕМПІР ЖЕҢІЛДІ! ШАҢЫРАҚҚА ЖҮГІР!" } },
+            { "KEMPIR DEFEATED!  ", new[] { "КРЫСИНЫЙ КОРОЛЬ ПОВЕРЖЕН!  ", "ЕГЕУҚҰЙРЫҚ ПАТШАСЫ ЖЕҢІЛДІ!  " } },
+            { "KEMPIR ", new[] { "КОРОЛЬ ", "ПАТША " } },
+            { "ZHALMAUYZ KEMPIR IS DEFEATED! RUN TO THE SHANYRAK!", new[] { "КРЫСИНЫЙ КОРОЛЬ ПОВЕРЖЕН! БЕГИ К ШАНЫРАКУ!", "ЕГЕУҚҰЙРЫҚ ПАТШАСЫ ЖЕҢІЛДІ! ШАҢЫРАҚҚА ЖҮГІР!" } },
             { "NO SNOW! RUN ON SNOW TO GET MORE", new[] { "НЕТ СНЕГА! ПОБЕГАЙ ПО СНЕГУ", "ҚАР ЖОҚ! ҚАР ҮСТІМЕН ЖҮГІР" } },
             { "BURAN! HIDE BEHIND A SNOW BLOCK (E)", new[] { "БУРАН! СПРЯЧЬСЯ ЗА СНЕЖНЫМ БЛОКОМ (E)", "БОРАН! ҚАР БЛОГЫНЫҢ (E) АРТЫНА ТЫҒЫЛ" } },
         };

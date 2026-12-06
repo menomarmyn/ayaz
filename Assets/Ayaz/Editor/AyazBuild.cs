@@ -11,7 +11,7 @@ namespace AyazAta.EditorTools
 
         static void CommonSettings()
         {
-            PlayerSettings.productName = "Ayaz Ata";
+            PlayerSettings.productName = "Nutcracker";
             PlayerSettings.companyName = "Ayaz Team";
             PlayerSettings.runInBackground = true;
         }

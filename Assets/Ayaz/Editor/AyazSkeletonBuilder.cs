@@ -821,7 +821,7 @@ namespace AyazAta.EditorTools
 
         static AyazBoss Boss(Transform parent, Vector2 feet)
         {
-            var go = new GameObject("Boss_ZhalmauyzKempir");
+            var go = new GameObject("Boss_MouseKing");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = feet;
             var col = go.AddComponent<BoxCollider2D>();
@@ -836,13 +836,26 @@ namespace AyazAta.EditorTools
             var bodySr = body.AddComponent<SpriteRenderer>();
             bodySr.sprite = snowmanSprite;
             if (flashMaterial != null) bodySr.sharedMaterial = flashMaterial;
-            bodySr.color = new Color(0.78f, 0.66f, 1f);
+            bodySr.color = new Color(0.68f, 0.68f, 0.74f);
             bodySr.sortingOrder = 7;
 
-            Color hat = new Color(0.22f, 0.08f, 0.32f);
-            Part(go.transform, "HatBrim", new Vector2(0f, 3.5f), new Vector2(2.2f, 0.18f), hat, 9);
-            SpriteObjLocal(go.transform, "Hat", triangle, new Vector2(0.1f, 3.55f), new Vector2(1.3f, 1.8f), hat, 9);
-            Part(go.transform, "HatBand", new Vector2(0f, 3.7f), new Vector2(1.05f, 0.15f), new Color(0.85f, 0.2f, 0.2f), 10);
+            Color fur = new Color(0.55f, 0.55f, 0.62f);
+            Color pink = new Color(1f, 0.62f, 0.72f);
+            Color gold = new Color(1f, 0.82f, 0.2f);
+            SpriteObjLocal(go.transform, "EarL", circle, new Vector2(-0.75f, 3.75f), new Vector2(1.1f, 1.1f), fur, 8);
+            SpriteObjLocal(go.transform, "EarR", circle, new Vector2(0.95f, 3.75f), new Vector2(1.1f, 1.1f), fur, 8);
+            SpriteObjLocal(go.transform, "EarInL", circle, new Vector2(-0.75f, 3.75f), new Vector2(0.6f, 0.6f), pink, 9);
+            SpriteObjLocal(go.transform, "EarInR", circle, new Vector2(0.95f, 3.75f), new Vector2(0.6f, 0.6f), pink, 9);
+            Part(go.transform, "CrownBase", new Vector2(0.1f, 3.55f), new Vector2(1.2f, 0.3f), gold, 10);
+            SpriteObjLocal(go.transform, "Crown1", triangle, new Vector2(-0.3f, 3.85f), new Vector2(0.4f, 0.5f), gold, 10);
+            SpriteObjLocal(go.transform, "Crown2", triangle, new Vector2(0.1f, 3.9f), new Vector2(0.4f, 0.6f), gold, 10);
+            SpriteObjLocal(go.transform, "Crown3", triangle, new Vector2(0.5f, 3.85f), new Vector2(0.4f, 0.5f), gold, 10);
+            Part(go.transform, "CrownGem", new Vector2(0.1f, 3.55f), new Vector2(0.18f, 0.18f), new Color(0.85f, 0.15f, 0.2f), 11);
+            SpriteObjLocal(go.transform, "Nose", circle, new Vector2(0.15f, 2.8f), new Vector2(0.25f, 0.2f), pink, 9);
+            var whiskerL = Part(go.transform, "WhiskerL", new Vector2(-0.45f, 2.8f), new Vector2(0.8f, 0.05f), new Color(0.2f, 0.2f, 0.25f), 9);
+            whiskerL.localRotation = Quaternion.Euler(0f, 0f, 8f);
+            var whiskerR = Part(go.transform, "WhiskerR", new Vector2(0.75f, 2.8f), new Vector2(0.8f, 0.05f), new Color(0.2f, 0.2f, 0.25f), 9);
+            whiskerR.localRotation = Quaternion.Euler(0f, 0f, -8f);
             Part(go.transform, "EyeL", new Vector2(-0.05f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
             Part(go.transform, "EyeR", new Vector2(0.35f, 3.05f), new Vector2(0.16f, 0.16f), new Color(1f, 0.15f, 0.15f), 9);
             var brow = Part(go.transform, "Brow", new Vector2(0.15f, 3.25f), new Vector2(0.6f, 0.08f), new Color(0.15f, 0.1f, 0.2f), 9);
@@ -1155,16 +1168,16 @@ namespace AyazAta.EditorTools
             crystalSprite = PixelSprite(w + "Crystal.png", "Crystal", 100f, Bottom);
             signSprite = PixelSprite(w + "Sign_2.png", "Sign", 100f, Bottom);
 
-            string h = PacksDir + "/Hero/";
-            var heroPivot = new Vector2(0.5f, 0.045f);
+            string h = PacksDir + "/Nutcracker/";
+            var heroPivot = new Vector2(0.5f, 1f / 34f);
             heroIdle = new Sprite[8];
             for (int i = 0; i < heroIdle.Length; i++)
-                heroIdle[i] = PixelSprite(h + "idle_" + (i + 1).ToString("00") + ".png", "Hero_idle_" + i, 114f, heroPivot);
+                heroIdle[i] = PixelSprite(h + "idle_" + (i + 1).ToString("00") + ".png", "Hero_idle_" + i, PixelPPU, heroPivot);
             heroRun = new Sprite[11];
             for (int i = 0; i < heroRun.Length; i++)
-                heroRun[i] = PixelSprite(h + "run_" + (i + 1).ToString("00") + ".png", "Hero_run_" + i, 114f, heroPivot);
-            heroJumpUp = PixelSprite(h + "jump_01.png", "Hero_jump_0", 114f, heroPivot);
-            heroJumpFall = PixelSprite(h + "jump_02.png", "Hero_jump_1", 114f, heroPivot);
+                heroRun[i] = PixelSprite(h + "run_" + (i + 1).ToString("00") + ".png", "Hero_run_" + i, PixelPPU, heroPivot);
+            heroJumpUp = PixelSprite(h + "jump_01.png", "Hero_jump_0", PixelPPU, heroPivot);
+            heroJumpFall = PixelSprite(h + "jump_02.png", "Hero_jump_1", PixelPPU, heroPivot);
         }
 
         const string PixelDir = ArtDir + "/Pixel";

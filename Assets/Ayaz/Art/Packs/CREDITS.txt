@@ -5,3 +5,4 @@ Hero/  — "Santa Claus Free Sprites" by pzUH (gameart2d.com), CC0 1.0.
 Winter/ — "Winter Platformer Game Tileset" by pzUH (gameart2d.com), CC0 1.0.
          https://opengameart.org/content/winter-platformer-game-tileset
          Tiles 1-6 renamed to Tile_TopLeft..Tile_Right.
+Nutcracker/ - Nutcracker hero pixel art drawn by the team (generated frames, idle/run/jump).
