@@ -54,6 +54,9 @@ namespace AyazAta
         public TextMeshProUGUI resultButtonText;
         public TextMeshProUGUI cityText;
         public GameObject pausePanel;
+        [Tooltip("Экранные кнопки: видны только на сенсорном экране и только во время игры.")]
+        public GameObject touchPanel;
+        bool touchDevice;
 
         public bool Paused { get; private set; }
 
@@ -89,6 +92,7 @@ namespace AyazAta
 
         void Start()
         {
+            touchDevice = Application.isMobilePlatform || UnityEngine.InputSystem.Touchscreen.current != null;
             ShowLevel(0);
             ShowMenu();
         }
@@ -98,6 +102,12 @@ namespace AyazAta
             // Enter работает вместо кнопок «Играть», «Дальше» и «Ещё раз».
             var kb = Keyboard.current;
             bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+            if (touchPanel != null)
+            {
+                bool show = touchDevice && State == GameState.Playing && !Paused;
+                if (touchPanel.activeSelf != show) touchPanel.SetActive(show);
+            }
+
             bool esc = kb != null && kb.escapeKey.wasPressedThisFrame;
             if (Paused)
             {
@@ -154,8 +164,11 @@ namespace AyazAta
 
         // ---------- Пауза (Esc) ----------
 
-        void Pause()
+        // Esc или кнопка «||» на телефоне.
+        public void Pause()
         {
+            if (Paused || State != GameState.Playing)
+                return;
             Paused = true;
             Time.timeScale = 0f;
             player.ControlsEnabled = false;

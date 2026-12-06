@@ -219,6 +219,19 @@ namespace AyazAta.EditorTools
             pause.gameObject.SetActive(false);
             game.pausePanel = pause.gameObject;
 
+            // Экранные кнопки для телефона: включаются сами на сенсорном экране во время игры.
+            var touch = new GameObject("TouchControls", typeof(RectTransform));
+            touch.transform.SetParent(canvasGo.transform, false);
+            Stretch(touch.GetComponent<RectTransform>());
+            TouchButton(touch.transform, AyazTouchButton.Kind.Left, "<", new Vector2(0f, 0f), new Vector2(150f, 150f), 210f);
+            TouchButton(touch.transform, AyazTouchButton.Kind.Right, ">", new Vector2(0f, 0f), new Vector2(390f, 150f), 210f);
+            TouchButton(touch.transform, AyazTouchButton.Kind.Jump, "JUMP", new Vector2(1f, 0f), new Vector2(-170f, 170f), 250f);
+            TouchButton(touch.transform, AyazTouchButton.Kind.Build, "E BLOCK", new Vector2(1f, 0f), new Vector2(-440f, 130f), 190f);
+            TouchButton(touch.transform, AyazTouchButton.Kind.Roll, "X BALL", new Vector2(1f, 0f), new Vector2(-170f, 450f), 190f);
+            TouchButton(touch.transform, AyazTouchButton.Kind.Pause, "II", new Vector2(1f, 1f), new Vector2(-90f, -90f), 120f);
+            touch.SetActive(false);
+            game.touchPanel = touch;
+
             game.startPanel = start.gameObject;
             game.hudPanel = hud;
             game.resultPanel = result.gameObject;
@@ -229,6 +242,24 @@ namespace AyazAta.EditorTools
             game.resultText = resultText;
             game.resultButtonText = again.GetComponentInChildren<TextMeshProUGUI>();
             game.cityText = cityText;
+        }
+
+        // Круглая полупрозрачная кнопка в углу экрана. anchor — угол (0,0 — левый нижний), pos — отступ от него.
+        static void TouchButton(Transform parent, AyazTouchButton.Kind kind, string label, Vector2 anchor, Vector2 pos, float size)
+        {
+            var go = new GameObject("Touch_" + kind, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = pos;
+            var img = go.GetComponent<Image>();
+            img.sprite = circle;
+            img.color = new Color(0.75f, 0.9f, 1f, 0.28f);
+            go.AddComponent<AyazTouchButton>().kind = kind;
+            var t = Text(go.transform, "Label", label, size * 0.3f, Vector2.zero, new Color(1f, 1f, 1f, 0.85f));
+            Stretch(t.rectTransform);
         }
 
         static Transform Panel(Transform parent, string name, Color color)

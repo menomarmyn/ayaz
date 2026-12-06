@@ -84,28 +84,30 @@ namespace AyazAta
                 r.enabled = visible;
 
             var kb = Keyboard.current;
-            if (kb == null || !ControlsEnabled || Time.time < stunUntil)
+            if (!ControlsEnabled || Time.time < stunUntil)
             {
                 moveInput = 0f;
                 return;
             }
 
+            // Клавиатура (может не быть на телефоне) + экранные кнопки.
+            bool k = kb != null;
             moveInput = 0f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveInput -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveInput += 1f;
+            if ((k && (kb.aKey.isPressed || kb.leftArrowKey.isPressed)) || AyazTouch.Left) moveInput -= 1f;
+            if ((k && (kb.dKey.isPressed || kb.rightArrowKey.isPressed)) || AyazTouch.Right) moveInput += 1f;
             if (moveInput != 0f) facing = Mathf.Sign(moveInput);
 
             // Бег по снегу пополняет запас снега.
             if (onSnow && moveInput != 0f)
                 Snow = Mathf.Min(maxSnow, Snow + snowRegen * Time.deltaTime);
 
-            if (kb.eKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame)
+            if ((k && (kb.eKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame)) || AyazTouch.Build)
                 TryBuild();
-            if (kb.xKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)
+            if ((k && (kb.xKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame)) || AyazTouch.Roll)
                 TryRoll();
 
-            bool jumpDown = kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
-            bool jumpUp = kb.spaceKey.wasReleasedThisFrame || kb.wKey.wasReleasedThisFrame || kb.upArrowKey.wasReleasedThisFrame;
+            bool jumpDown = (k && (kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)) || AyazTouch.JumpDown;
+            bool jumpUp = (k && (kb.spaceKey.wasReleasedThisFrame || kb.wKey.wasReleasedThisFrame || kb.upArrowKey.wasReleasedThisFrame)) || AyazTouch.JumpUp;
 
             if (jumpDown)
                 lastJumpPressTime = Time.time;
