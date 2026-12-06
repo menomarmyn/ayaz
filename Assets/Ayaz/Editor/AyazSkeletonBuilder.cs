@@ -575,17 +575,19 @@ namespace AyazAta.EditorTools
         static void LoadArt()
         {
             string w = PacksDir + "/Winter/";
-            tileTopLeft = PackSprite(w + "Tile_TopLeft.png", 128f, Center, true);
-            tileTop = PackSprite(w + "Tile_Top.png", 128f, Center, true);
-            tileTopRight = PackSprite(w + "Tile_TopRight.png", 128f, Center, true);
-            tileLeft = PackSprite(w + "Tile_Left.png", 128f, Center, true);
-            tileMiddle = PackSprite(w + "Tile_Middle.png", 128f, Center, true);
-            tileRight = PackSprite(w + "Tile_Right.png", 128f, Center, true);
-            iceBoxSprite = PackSprite(w + "IceBox.png", 101f, Center, false);
-            snowmanSprite = PackSprite(w + "SnowMan.png", 100f, Bottom, false);
-            treeSprite = PackSprite(w + "Tree_2.png", 100f, Bottom, false);
-            crystalSprite = PackSprite(w + "Crystal.png", 100f, Bottom, false);
-            signSprite = PackSprite(w + "Sign_2.png", 100f, Bottom, false);
+            // Весь мир в одном пиксельном стиле с героем: тайлы, лёд, ёлки, подарки, таблички.
+            tileTopLeft = PixelSprite(w + "Tile_TopLeft.png", "Tile_TopLeft", 128f, Center, true);
+            tileTop = PixelSprite(w + "Tile_Top.png", "Tile_Top", 128f, Center, true);
+            tileTopRight = PixelSprite(w + "Tile_TopRight.png", "Tile_TopRight", 128f, Center, true);
+            tileLeft = PixelSprite(w + "Tile_Left.png", "Tile_Left", 128f, Center, true);
+            tileMiddle = PixelSprite(w + "Tile_Middle.png", "Tile_Middle", 128f, Center, true);
+            tileRight = PixelSprite(w + "Tile_Right.png", "Tile_Right", 128f, Center, true);
+            iceBoxSprite = PixelSprite(w + "IceBox.png", "IceBox", 101f, Center);
+            // Персонажи — пиксель-арт: уменьшаем исходник до ~32 px в высоту, без сглаживания, с тёмным контуром.
+            snowmanSprite = PixelSprite(w + "SnowMan.png", "SnowMan", 100f, Bottom);
+            treeSprite = PixelSprite(w + "Tree_2.png", "Tree", 100f, Bottom);
+            crystalSprite = PixelSprite(w + "Crystal.png", "Crystal", 100f, Bottom);
+            signSprite = PixelSprite(w + "Sign_2.png", "Sign", 100f, Bottom);
 
             // Кадры героя 173x200: 114 px на юнит даёт рост около 1.75 юнита.
             // Ноги в кадре стойки чуть выше нижнего края — поднимаем опорную точку.
@@ -593,12 +595,103 @@ namespace AyazAta.EditorTools
             var heroPivot = new Vector2(0.5f, 0.045f);
             heroIdle = new Sprite[8];
             for (int i = 0; i < heroIdle.Length; i++)
-                heroIdle[i] = PackSprite(h + "idle_" + (i + 1).ToString("00") + ".png", 114f, heroPivot, false);
+                heroIdle[i] = PixelSprite(h + "idle_" + (i + 1).ToString("00") + ".png", "Hero_idle_" + i, 114f, heroPivot);
             heroRun = new Sprite[11];
             for (int i = 0; i < heroRun.Length; i++)
-                heroRun[i] = PackSprite(h + "run_" + (i + 1).ToString("00") + ".png", 114f, heroPivot, false);
-            heroJumpUp = PackSprite(h + "jump_01.png", 114f, heroPivot, false);
-            heroJumpFall = PackSprite(h + "jump_02.png", 114f, heroPivot, false);
+                heroRun[i] = PixelSprite(h + "run_" + (i + 1).ToString("00") + ".png", "Hero_run_" + i, 114f, heroPivot);
+            heroJumpUp = PixelSprite(h + "jump_01.png", "Hero_jump_0", 114f, heroPivot);
+            heroJumpFall = PixelSprite(h + "jump_02.png", "Hero_jump_1", 114f, heroPivot);
+        }
+
+        // ---------- Пиксель-арт ----------
+
+        const string PixelDir = ArtDir + "/Pixel";
+        // Плотность пикселей у всех персонажей одна: 18 пикселей на юнит (герой ~32 px в высоту).
+        const float PixelPPU = 18f;
+        static readonly Color32 OutlineColor = new Color32(22, 26, 48, 255);
+
+        // Делает из гладкой картинки пиксельную: уменьшает (усреднение с учётом прозрачности),
+        // режет полупрозрачность, сокращает цвета, обводит тёмным контуром. Сохраняет PNG в Art/Pixel
+        // и импортирует без сглаживания. Исходник (CC0) не меняется.
+        static Sprite PixelSprite(string srcPath, string name, float srcPPU, Vector2 pivot, bool tile = false)
+        {
+            if (!File.Exists(srcPath))
+            {
+                Debug.LogError("[Ayaz] Нет картинки: " + srcPath + " — используется квадрат.");
+                return square;
+            }
+            var src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            src.LoadImage(File.ReadAllBytes(srcPath));
+
+            float scale = PixelPPU / srcPPU;
+            int w = Mathf.Max(1, Mathf.RoundToInt(src.width * scale));
+            int hgt = Mathf.Max(1, Mathf.RoundToInt(src.height * scale));
+            var sp = src.GetPixels32();
+            var dst = new Color32[w * hgt];
+
+            for (int y = 0; y < hgt; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int x0 = x * src.width / w, x1 = Mathf.Max(x0 + 1, (x + 1) * src.width / w);
+                int y0 = y * src.height / hgt, y1 = Mathf.Max(y0 + 1, (y + 1) * src.height / hgt);
+                float r = 0, g = 0, b = 0, a = 0; int n = 0;
+                for (int sy = y0; sy < y1; sy++)
+                for (int sx = x0; sx < x1; sx++)
+                {
+                    var c = sp[sy * src.width + sx];
+                    float ca = c.a / 255f;
+                    r += c.r * ca; g += c.g * ca; b += c.b * ca; a += ca; n++;
+                }
+                if (a / n < 0.45f) { dst[y * w + x] = new Color32(0, 0, 0, 0); continue; }
+                // 8 уровней на канал — ограниченная палитра, как в пиксель-арте.
+                dst[y * w + x] = new Color32(Quant(r / a), Quant(g / a), Quant(b / a), 255);
+            }
+
+            // Контур: прозрачный пиксель рядом с непрозрачным становится тёмным (у тайлов не нужен — они стыкуются).
+            var outlined = (Color32[])dst.Clone();
+            for (int y = 0; y < hgt && !tile; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (dst[y * w + x].a != 0) continue;
+                bool edge = (x > 0 && dst[y * w + x - 1].a != 0) || (x < w - 1 && dst[y * w + x + 1].a != 0)
+                         || (y > 0 && dst[(y - 1) * w + x].a != 0) || (y < hgt - 1 && dst[(y + 1) * w + x].a != 0);
+                if (edge) outlined[y * w + x] = OutlineColor;
+            }
+
+            var tex = new Texture2D(w, hgt, TextureFormat.RGBA32, false);
+            tex.SetPixels32(outlined);
+            tex.Apply();
+            EnsureFolder(PixelDir);
+            string path = PixelDir + "/" + name + ".png";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            Object.DestroyImmediate(src);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            var s = new TextureImporterSettings();
+            importer.ReadTextureSettings(s);
+            s.spritePixelsPerUnit = PixelPPU;
+            s.spriteAlignment = (int)SpriteAlignment.Custom;
+            s.spritePivot = pivot;
+            s.spriteMeshType = tile ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+            s.mipmapEnabled = false;
+            s.alphaIsTransparency = true;
+            s.filterMode = FilterMode.Point;
+            s.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            importer.SetTextureSettings(s);
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static byte Quant(float v)
+        {
+            const int levels = 8;
+            int q = Mathf.RoundToInt(Mathf.Clamp(v, 0f, 255f) / 255f * (levels - 1));
+            return (byte)(q * 255 / (levels - 1));
         }
 
         // Настроить импорт картинки как спрайта (плотность, опорная точка) и загрузить её.
