@@ -153,6 +153,9 @@ namespace AyazAta.EditorTools
                 lb.GetComponent<RectTransform>().sizeDelta = new Vector2(160f, 80f);
                 UnityEventTools.AddIntPersistentListener(lb.onClick, game.SetLanguage, i);
             }
+            var soundMenu = ButtonUI(start, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -430f));
+            soundMenu.GetComponent<RectTransform>().sizeDelta = new Vector2(540f, 80f);
+            UnityEventTools.AddPersistentListener(soundMenu.onClick, game.ToggleSound);
 
             var hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(canvasGo.transform, false);
@@ -201,6 +204,14 @@ namespace AyazAta.EditorTools
             UnityEventTools.AddPersistentListener(restartCity.onClick, game.RestartCity);
             var toMenu = ButtonUI(pause, "MenuButton", "MAIN MENU", new Vector2(0f, -240f));
             UnityEventTools.AddPersistentListener(toMenu.onClick, game.QuitToMenu);
+            var soundPause = ButtonUI(pause, "SoundButton", "SOUND: ON (M)", new Vector2(0f, -370f));
+            soundPause.GetComponent<RectTransform>().sizeDelta = new Vector2(540f, 80f);
+            UnityEventTools.AddPersistentListener(soundPause.onClick, game.ToggleSound);
+            game.soundLabels = new[]
+            {
+                soundMenu.GetComponentInChildren<AyazLocText>(),
+                soundPause.GetComponentInChildren<AyazLocText>(),
+            };
             pause.gameObject.SetActive(false);
             game.pausePanel = pause.gameObject;
 

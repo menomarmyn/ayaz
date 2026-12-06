@@ -47,6 +47,7 @@ namespace AyazAta
         public TextMeshProUGUI cityText;
         public GameObject pausePanel;
         public GameObject touchPanel;
+        public AyazLocText[] soundLabels;
         bool touchDevice;
 
         public bool Paused { get; private set; }
@@ -97,6 +98,9 @@ namespace AyazAta
                 bool show = touchDevice && State == GameState.Playing && !Paused;
                 if (touchPanel.activeSelf != show) touchPanel.SetActive(show);
             }
+
+            if (kb != null && kb.mKey.wasPressedThisFrame)
+                ToggleSound();
 
             bool esc = kb != null && kb.escapeKey.wasPressedThisFrame;
             if (Paused)
@@ -395,6 +399,17 @@ namespace AyazAta
         public void SetLanguage(int index)
         {
             AyazLoc.Lang = index;
+        }
+
+        public void ToggleSound()
+        {
+            bool muted = AudioListener.volume > 0f;
+            AudioListener.volume = muted ? 0f : 1f;
+            if (soundLabels == null)
+                return;
+            foreach (var label in soundLabels)
+                if (label != null)
+                    label.Set(muted ? "SOUND: OFF (M)" : "SOUND: ON (M)");
         }
 
         void Penalty(float seconds, string prefix)

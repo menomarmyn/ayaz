@@ -55,6 +55,8 @@ namespace AyazAta
             { "CONTINUE", new[] { "ПРОДОЛЖИТЬ", "ЖАЛҒАСТЫРУ" } },
             { "RESTART CITY", new[] { "ГОРОД ЗАНОВО", "ҚАЙТА БАСТАУ" } },
             { "MAIN MENU", new[] { "ГЛАВНОЕ МЕНЮ", "БАСТЫ МӘЗІР" } },
+            { "SOUND: ON (M)", new[] { "ЗВУК: ВКЛ (M)", "ДЫБЫС: ҚОСУЛЫ (M)" } },
+            { "SOUND: OFF (M)", new[] { "ЗВУК: ВЫКЛ (M)", "ДЫБЫС: ӨШІРУЛІ (M)" } },
             { "JUMP", new[] { "ПРЫЖОК", "СЕКІРУ" } },
             { "E BLOCK", new[] { "E БЛОК", "E БЛОК" } },
             { "X BALL", new[] { "X СНЕЖОК", "X ҚАР" } },
@@ -132,6 +134,12 @@ namespace AyazAta
         void OnDisable()
         {
             AyazLoc.Changed -= Apply;
+        }
+
+        public void Set(string text)
+        {
+            source = text;
+            Apply();
         }
 
         void Apply()
